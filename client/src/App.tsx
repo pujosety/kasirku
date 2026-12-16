@@ -1,9 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   BarChart3,
   Boxes,
   ClipboardCheck,
   FileText,
+  LogOut,
   RefreshCw,
   Settings,
   ShoppingCart,
@@ -26,6 +28,7 @@ import {
 } from '@shared/types';
 import { buildDailyReport, computeDrawerBalance } from '@shared/reports';
 import {
+  AuthSession,
   addCashMovementLocalAndRemote,
   bootstrapData,
   checkoutLocalAndRemote,
@@ -34,12 +37,15 @@ import {
   deleteCashMovementLocalAndRemote,
   deleteCategoryLocalAndRemote,
   deleteProductLocalAndRemote,
+  loadAuthSession,
   loadLocalDb,
   loadSyncQueue,
+  logoutSession,
   resetDemoTransactionsLocalAndRemote,
   resolveApiBase,
   saveLocalDb,
   saveSettingsLocalAndRemote,
+  setUnauthorizedHandler,
   syncWithServer,
   updateStockConfigLocalAndRemote,
   upsertCategoryLocalAndRemote,
@@ -51,6 +57,7 @@ import {
   getLocalTzOffsetMinutes,
   getTodayInputValue,
 } from './lib/format';
+import { LoginScreen } from './components/LoginScreen';
 import { PosTab } from './components/PosTab';
 import { CatalogStockTab } from './components/CatalogStockTab';
 import { StockOpnameTab } from './components/StockOpnameTab';
@@ -77,6 +84,9 @@ const NAV_HUBS: {
 
 export function App() {
   const { showToast } = useToast();
+  const [authSession, setAuthSession] = useState<AuthSession | null>(() =>
+    loadAuthSession()
+  );
   const [activeHub, setActiveHub] = useState<HubId>('pos');
   const [inventorySub, setInventorySub] = useState<'catalog' | 'opname' | 'params'>('catalog');
   const [reportsSub, setReportsSub] = useState<'finance' | 'analytics' | 'sales'>('finance');
@@ -90,8 +100,17 @@ export function App() {
     setPendingCount(loadSyncQueue().length);
   };
 
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      setAuthSession(null);
+      showToast('Sesi login berakhir, silakan masuk kembali', 'warning');
+    });
+    return () => setUnauthorizedHandler(null);
+  }, [showToast]);
+
   const handleSync = useCallback(
     async (notify = false) => {
+      if (!authSession) return;
       setSyncing(true);
       try {
         const res = await syncWithServer();
@@ -110,10 +129,11 @@ export function App() {
         setSyncing(false);
       }
     },
-    [showToast]
+    [authSession, showToast]
   );
 
   useEffect(() => {
+    if (!authSession) return;
     bootstrapData().then((res) => {
       setDb(res.db);
       setOnline(res.online);
@@ -131,7 +151,7 @@ export function App() {
     }, 5000);
 
     return () => clearInterval(timer);
-  }, []);
+  }, [authSession]);
 
   const todaySales = useMemo(() => {
     const today = getTodayInputValue();
@@ -276,6 +296,24 @@ export function App() {
     setReportsSub('finance');
   };
 
+  const handleLogout = () => {
+    logoutSession();
+    setAuthSession(null);
+    showToast('Berhasil keluar dari akun', 'info');
+  };
+
+  if (!authSession) {
+    return (
+      <LoginScreen
+        storeName={db.settings.storeName || 'KasirKu'}
+        onSuccess={(session) => {
+          setAuthSession(session);
+          showToast(`Selamat datang, ${session.user.displayName}!`, 'success');
+        }}
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen bg-slate-50 pb-28 md:pb-8">
       {/* Top Navbar (Desktop full nav + Mobile compact header) */}
@@ -340,37 +378,66 @@ export function App() {
             })}
           </nav>
 
-          {/* Sync Status */}
-          <button
-            type="button"
-            onClick={() => handleSync(true)}
-            title="Klik untuk sinkronisasi ke server"
-            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold transition ${
-              online
-                ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                : 'border-amber-200 bg-amber-50 text-amber-800'
-            }`}
-          >
-            {syncing ? (
-              <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-            ) : online ? (
-              <Wifi className="h-3.5 w-3.5" />
-            ) : (
-              <WifiOff className="h-3.5 w-3.5" />
-            )}
-            <span className="hidden sm:inline">
-              {online
-                ? 'Online'
-                : pendingCount > 0
-                ? `Offline (${pendingCount})`
-                : 'Offline'}
-            </span>
-          </button>
+          {/* Sync & Logout */}
+          <div className="flex shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => handleSync(true)}
+              title="Klik untuk sinkronisasi ke server"
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold transition ${
+                online
+                  ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                  : 'border-amber-200 bg-amber-50 text-amber-800'
+              }`}
+            >
+              {syncing ? (
+                <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+              ) : online ? (
+                <Wifi className="h-3.5 w-3.5" />
+              ) : (
+                <WifiOff className="h-3.5 w-3.5" />
+              )}
+              <span className="hidden sm:inline">
+                {online
+                  ? 'Online'
+                  : pendingCount > 0
+                  ? `Offline (${pendingCount})`
+                  : 'Offline'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleLogout}
+              title={`Keluar (${authSession.user.username})`}
+              className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-600 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Keluar</span>
+            </button>
+          </div>
         </div>
       </header>
 
       {/* Main Content */}
       <main className="mx-auto max-w-7xl px-3 py-4 sm:px-6">
+        {authSession.user.isDefaultPassword && activeHub !== 'settings' && (
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 no-print">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
+              <span>
+                Kamu masih memakai password default (<strong>123456</strong>). Segera ubah demi keamanan toko.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveHub('settings')}
+              className="rounded-lg bg-amber-600 px-2.5 py-1 font-bold text-white hover:bg-amber-700"
+            >
+              Ubah Password
+            </button>
+          </div>
+        )}
         {activeHub === 'pos' && (
           <PosTab
             products={db.products}
@@ -515,12 +582,14 @@ export function App() {
         {activeHub === 'settings' && (
           <SettingsTab
             db={db}
+            authUser={authSession.user}
             online={online}
             pendingCount={pendingCount}
             onSaveSettings={handleSaveSettings}
             onSyncNow={() => handleSync(true)}
             onImportDatabase={handleImportDb}
             onResetTransactions={handleResetTransactions}
+            onAuthUpdated={(session) => setAuthSession(session)}
           />
         )}
       </main>

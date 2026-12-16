@@ -31,6 +31,55 @@ export function createApiRouter(store: AppStore) {
     });
   });
 
+  // Public auth login
+  router.post(
+    '/auth/login',
+    wrapAsync(async (req, res) => {
+      const username = String(req.body?.username ?? '');
+      const password = String(req.body?.password ?? '');
+      const result = await store.login(username, password);
+      res.json(result);
+    })
+  );
+
+  // Protect all subsequent /api/* routes with Bearer session token
+  router.use(
+    wrapAsync(async (req, res, next) => {
+      const authHeader = req.headers.authorization || '';
+      const token = authHeader.startsWith('Bearer ')
+        ? authHeader.slice(7).trim()
+        : '';
+      const user = await store.verifySessionToken(token);
+      if (!user) {
+        res.status(401).json({ error: 'Silakan login terlebih dahulu' });
+        return;
+      }
+      (req as Request & { authUser?: unknown }).authUser = user;
+      next();
+    })
+  );
+
+  router.get(
+    '/auth/me',
+    wrapAsync(async (req, res) => {
+      const user = (req as Request & { authUser?: unknown }).authUser;
+      res.json({ user });
+    })
+  );
+
+  router.put(
+    '/auth/credentials',
+    wrapAsync(async (req, res) => {
+      const result = await store.updateAuthCredentials({
+        currentPassword: String(req.body?.currentPassword ?? ''),
+        newUsername: req.body?.newUsername,
+        newDisplayName: req.body?.newDisplayName,
+        newPassword: req.body?.newPassword,
+      });
+      res.json(result);
+    })
+  );
+
   router.get(
     '/bootstrap',
     wrapAsync(async (_req, res) => {

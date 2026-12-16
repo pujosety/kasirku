@@ -3,13 +3,14 @@ import {
   Cloud,
   Download,
   ImagePlus,
+  KeyRound,
   QrCode,
   RefreshCw,
   RotateCcw,
   Save,
   Upload,
 } from 'lucide-react';
-import { AppDatabase, StoreSettings } from '@shared/types';
+import { AppDatabase, AuthProfile, StoreSettings } from '@shared/types';
 import {
   DEMO_STATIC_QRIS,
   generateDynamicQris,
@@ -18,31 +19,37 @@ import {
 import { downloadTextFile } from '../lib/format';
 import { QrCodeCard, decodeQrFromImageFile } from './QrCodeCard';
 import {
+  AuthSession,
   getSavedServerUrl,
   isPackagedAppOrigin,
   setSavedServerUrl,
+  updateAuthCredentialsRemote,
 } from '../lib/storage';
 import { ConfirmDialog } from './ui/ConfirmDialog';
 import { useToast } from './ui/ToastContext';
 
 interface SettingsTabProps {
   db: AppDatabase;
+  authUser: AuthProfile;
   online: boolean;
   pendingCount: number;
   onSaveSettings: (partial: Partial<StoreSettings>) => Promise<void>;
   onSyncNow: () => Promise<void>;
   onImportDatabase: (data: AppDatabase) => Promise<void>;
   onResetTransactions: () => Promise<void>;
+  onAuthUpdated: (session: AuthSession) => void;
 }
 
 export const SettingsTab: React.FC<SettingsTabProps> = ({
   db,
+  authUser,
   online,
   pendingCount,
   onSaveSettings,
   onSyncNow,
   onImportDatabase,
   onResetTransactions,
+  onAuthUpdated,
 }) => {
   const { showToast } = useToast();
   const [form, setForm] = useState<StoreSettings>({ ...db.settings });
@@ -50,6 +57,37 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
   const [saving, setSaving] = useState(false);
   const [testAmount, setTestAmount] = useState('15000');
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
+
+  // Account credentials form
+  const [credUsername, setCredUsername] = useState(authUser.username);
+  const [credDisplayName, setCredDisplayName] = useState(authUser.displayName);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [savingAuth, setSavingAuth] = useState(false);
+
+  const handleSaveCredentials = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingAuth(true);
+    try {
+      const updated = await updateAuthCredentialsRemote({
+        currentPassword,
+        newUsername: credUsername.trim(),
+        newDisplayName: credDisplayName.trim(),
+        newPassword: newPassword || undefined,
+      });
+      onAuthUpdated(updated);
+      setCurrentPassword('');
+      setNewPassword('');
+      showToast('Akun login & password berhasil diperbarui!', 'success');
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : 'Gagal memperbarui akun login',
+        'error'
+      );
+    } finally {
+      setSavingAuth(false);
+    }
+  };
 
   const qrisInfo = parseQris(form.staticQris || '');
 
@@ -355,6 +393,81 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
               </button>
             </div>
           </div>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="flex items-center gap-2">
+            <KeyRound className="h-5 w-5 text-emerald-600" />
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">
+                Akun & Keamanan Login
+              </h3>
+              <p className="text-[11px] text-slate-500">
+                Ubah username atau password/PIN (bawaan: admin / 123456)
+              </p>
+            </div>
+          </div>
+
+          <form onSubmit={handleSaveCredentials} className="mt-3 space-y-2.5">
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="text-[11px] font-semibold text-slate-600">
+                  Username
+                </label>
+                <input
+                  required
+                  type="text"
+                  value={credUsername}
+                  onChange={(e) => setCredUsername(e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-bold"
+                />
+              </div>
+              <div>
+                <label className="text-[11px] font-semibold text-slate-600">
+                  Nama Tampilan
+                </label>
+                <input
+                  required
+                  type="text"
+                  value={credDisplayName}
+                  onChange={(e) => setCredDisplayName(e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="text-[11px] font-semibold text-slate-600">
+                Password Saat Ini (Wajib)
+              </label>
+              <input
+                required
+                type="password"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                placeholder="Masukkan password saat ini..."
+                className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs"
+              />
+            </div>
+            <div>
+              <label className="text-[11px] font-semibold text-slate-600">
+                Password / PIN Baru (Kosongkan jika tidak ganti)
+              </label>
+              <input
+                type="password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="Minimal 4 karakter..."
+                className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={savingAuth}
+              className="min-h-[40px] w-full rounded-xl bg-emerald-600 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
+            >
+              {savingAuth ? 'Menyimpan...' : 'Perbarui Akun Login'}
+            </button>
+          </form>
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">

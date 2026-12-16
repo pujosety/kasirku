@@ -165,6 +165,12 @@ export interface StoreSettings {
   updatedAt: string;
 }
 
+export interface AuthProfile {
+  username: string;
+  displayName: string;
+  isDefaultPassword: boolean;
+}
+
 export interface AppDatabase {
   products: Product[];
   transactions: Transaction[];

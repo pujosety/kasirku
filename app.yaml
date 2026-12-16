@@ -5,3 +5,29 @@ package: .
 env:
   NODE_ENV: production
   DATA_DIR: /tmp/kasirku-data
+app_id: da_RMMIrt4UPybO
+capabilities:
+  database:
+    engine: mysql
+annotations:
+  anybuild.run/config:
+    commands:
+      start: node dist-server/server/src/index.js
+    edgejs_enable: true
+    edgejs_precompile: true
+    name: out
+    node_build_command: npm run build
+    node_install_inputs:
+    - package.json
+    node_package_manager: npm
+    node_package_name: kasirku
+    node_remove_native_binaries: true
+    node_server: express
+    npm_version: '11'
+    services:
+    - engine: mysql
+      name: database
+  anybuild.run/provider: node
+  anybuild.run/version: 0.34.0
+  wasmer.io/version: 7.6.0
+enableDatabase: true

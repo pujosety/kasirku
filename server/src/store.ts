@@ -3,6 +3,7 @@ import path from 'path';
 import crypto from 'crypto';
 import {
   AppDatabase,
+  AuthProfile,
   CashMovement,
   CashMovementType,
   CategoryItem,
@@ -18,6 +19,14 @@ import {
   StoreSettings,
   Transaction,
 } from '../../shared/types';
+import {
+  AuthUserRecord,
+  createDefaultAuthUser,
+  hashPassword,
+  signAuthToken,
+  verifyAuthToken,
+  verifyPassword,
+} from './auth';
 import { DEMO_STATIC_QRIS, generateDynamicQris, parseQris } from '../../shared/qris';
 import {
   computeDrawerBalance,
@@ -55,7 +64,10 @@ export interface CreateStockOpnameInput {
 export class AppStore {
   private dataDir: string;
   private dbPath: string;
+  private authPath: string;
   private db: AppDatabase;
+  private authUser: AuthUserRecord;
+  private authSecret: string;
   private mysql: MysqlPersistence | null = null;
   private dbEngine: 'mysql' | 'file' = 'file';
   private mysqlError: string | undefined;
@@ -69,7 +81,39 @@ export class AppStore {
       fs.mkdirSync(this.dataDir, { recursive: true });
     }
     this.dbPath = path.join(this.dataDir, 'db.json');
+    this.authPath = path.join(this.dataDir, 'auth.json');
     this.db = this.loadFile();
+    const loadedAuth = this.loadAuthFile();
+    this.authUser = loadedAuth.authUser;
+    this.authSecret = loadedAuth.authSecret;
+  }
+
+  private loadAuthFile(): { authUser: AuthUserRecord; authSecret: string } {
+    if (fs.existsSync(this.authPath)) {
+      try {
+        const raw = JSON.parse(fs.readFileSync(this.authPath, 'utf8')) as {
+          authUser?: AuthUserRecord;
+          authSecret?: string;
+        };
+        if (raw.authUser && raw.authSecret) {
+          return { authUser: raw.authUser, authSecret: raw.authSecret };
+        }
+      } catch {
+        // fallback
+      }
+    }
+    const fresh = {
+      authUser: createDefaultAuthUser(),
+      authSecret: process.env.AUTH_SECRET || crypto.randomBytes(32).toString('hex'),
+    };
+    this.saveAuthFile(fresh.authUser, fresh.authSecret);
+    return fresh;
+  }
+
+  private saveAuthFile(authUser: AuthUserRecord, authSecret: string): void {
+    const tmp = `${this.authPath}.${process.pid}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify({ authUser, authSecret }, null, 2), 'utf8');
+    fs.renameSync(tmp, this.authPath);
   }
 
   private defaultSettings(): StoreSettings {
@@ -160,6 +204,19 @@ export class AppStore {
           categories: createDefaultCategories(),
         });
       }
+      // Load or initialize authUser & authSecret in MySQL kasirku_kv
+      const remoteUser = await client.getKv<AuthUserRecord>('authUser');
+      const remoteSecret = await client.getKv<string>('authSecret');
+      if (remoteUser && remoteSecret) {
+        this.authUser = remoteUser;
+        this.authSecret = remoteSecret;
+      } else {
+        this.authUser = remoteUser ?? createDefaultAuthUser();
+        this.authSecret =
+          remoteSecret ?? (process.env.AUTH_SECRET || crypto.randomBytes(32).toString('hex'));
+        await client.saveKv('authUser', this.authUser);
+        await client.saveKv('authSecret', this.authSecret);
+      }
       this.mysql = client;
       this.dbEngine = 'mysql';
       this.mysqlError = undefined;
@@ -178,6 +235,92 @@ export class AppStore {
       stockConfig: createDefaultStockConfig(),
       categories: createDefaultCategories(),
     });
+    const remoteUser = await this.mysql.getKv<AuthUserRecord>('authUser');
+    const remoteSecret = await this.mysql.getKv<string>('authSecret');
+    if (remoteUser) this.authUser = remoteUser;
+    if (remoteSecret) this.authSecret = remoteSecret;
+  }
+
+  private getAuthProfile(): AuthProfile {
+    return {
+      username: this.authUser.username,
+      displayName: this.authUser.displayName,
+      isDefaultPassword: this.authUser.isDefaultPassword,
+    };
+  }
+
+  async login(
+    username: string,
+    password: string
+  ): Promise<{ token: string; user: AuthProfile }> {
+    await this.refreshFromRemote();
+    const cleanUser = username.trim().toLowerCase();
+    if (
+      cleanUser !== this.authUser.username.toLowerCase() ||
+      !verifyPassword(password, this.authUser.passwordHash)
+    ) {
+      throw new Error('Username atau password salah');
+    }
+    const token = signAuthToken(this.authUser, this.authSecret);
+    return { token, user: this.getAuthProfile() };
+  }
+
+  async verifySessionToken(token: string): Promise<AuthProfile | null> {
+    if (!token) return null;
+    if (!verifyAuthToken(token, this.authSecret)) {
+      if (this.mysql) {
+        await this.refreshFromRemote();
+        if (!verifyAuthToken(token, this.authSecret)) return null;
+      } else {
+        return null;
+      }
+    }
+    return this.getAuthProfile();
+  }
+
+  async updateAuthCredentials(input: {
+    currentPassword: string;
+    newUsername?: string;
+    newDisplayName?: string;
+    newPassword?: string;
+  }): Promise<{ token: string; user: AuthProfile }> {
+    await this.refreshFromRemote();
+    if (!verifyPassword(input.currentPassword || '', this.authUser.passwordHash)) {
+      throw new Error('Password saat ini tidak cocok');
+    }
+    const nextUsername = (input.newUsername ?? this.authUser.username).trim();
+    if (nextUsername.length < 3) {
+      throw new Error('Username minimal 3 karakter');
+    }
+    const nextDisplayName =
+      (input.newDisplayName ?? this.authUser.displayName).trim() || nextUsername;
+
+    let nextPasswordHash = this.authUser.passwordHash;
+    let nextIsDefault = this.authUser.isDefaultPassword;
+    if (input.newPassword && input.newPassword.length > 0) {
+      if (input.newPassword.length < 4) {
+        throw new Error('Password / PIN baru minimal 4 karakter');
+      }
+      nextPasswordHash = hashPassword(input.newPassword);
+      nextIsDefault = input.newPassword === '123456';
+    }
+
+    this.authUser = {
+      username: nextUsername,
+      displayName: nextDisplayName,
+      passwordHash: nextPasswordHash,
+      isDefaultPassword: nextIsDefault,
+      updatedAt: new Date().toISOString(),
+    };
+
+    if (this.mysql) {
+      await this.mysql.saveKv('authUser', this.authUser);
+    } else {
+      this.saveAuthFile(this.authUser, this.authSecret);
+    }
+
+    const token = signAuthToken(this.authUser, this.authSecret);
+    return { token, user: this.getAuthProfile() };
   }
 
   getDbStatus(): { engine: 'mysql' | 'file'; error?: string } {

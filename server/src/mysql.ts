@@ -607,11 +607,27 @@ export class MysqlPersistence {
     );
   }
 
-  async saveKv(key: 'settings' | 'stockConfig', value: unknown): Promise<void> {
+  async saveKv(
+    key: 'settings' | 'stockConfig' | 'authUser' | 'authSecret',
+    value: unknown
+  ): Promise<void> {
     await this.pool.query(
       'INSERT INTO kasirku_kv (k, v) VALUES (?, ?) ON DUPLICATE KEY UPDATE v = VALUES(v)',
       [key, JSON.stringify(value)]
     );
+  }
+
+  async getKv<T>(key: string): Promise<T | null> {
+    const [rows] = await this.pool.query<RowDataPacket[]>(
+      'SELECT v FROM kasirku_kv WHERE k = ? LIMIT 1',
+      [key]
+    );
+    if (!rows || rows.length === 0) return null;
+    try {
+      return JSON.parse(String(rows[0].v)) as T;
+    } catch {
+      return null;
+    }
   }
 
   async resetTransactions(): Promise<void> {

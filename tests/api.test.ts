@@ -6,14 +6,46 @@ import path from 'path';
 import { createAppServer } from '../server/src/index';
 import { parseQris } from '../shared/qris';
 
-test('Full POS, Dynamic QRIS, Stock Opname, Daily/Monthly Report & Sync API lifecycle', async () => {
+test('Full Auth, POS, Dynamic QRIS, Stock Opname, Reports & Finance API lifecycle', async () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kasir-pos-test-'));
   const handle = await createAppServer({ port: 0, dataDir: tmpDir });
   const baseUrl = `http://127.0.0.1:${handle.port}`;
 
   try {
+    // 0. Unauthenticated request to protected endpoint returns 401
+    const unauthRes = await fetch(`${baseUrl}/api/bootstrap`);
+    assert.equal(unauthRes.status, 401);
+
+    // Wrong password rejected
+    const badLoginRes = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'admin', password: 'wrong' }),
+    });
+    assert.equal(badLoginRes.status, 400);
+
+    // Login with default admin / 123456
+    const loginRes = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'admin', password: '123456' }),
+    });
+    assert.equal(loginRes.status, 200);
+    const loginData = (await loginRes.json()) as {
+      token: string;
+      user: { username: string; isDefaultPassword: boolean };
+    };
+    assert.ok(loginData.token);
+    assert.equal(loginData.user.username, 'admin');
+    assert.equal(loginData.user.isDefaultPassword, true);
+
+    const authHeaders = {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${loginData.token}`,
+    };
+
     // 1. Bootstrap returns seeded products
-    const bootRes = await fetch(`${baseUrl}/api/bootstrap`);
+    const bootRes = await fetch(`${baseUrl}/api/bootstrap`, { headers: authHeaders });
     assert.equal(bootRes.status, 200);
     const boot = (await bootRes.json()) as {
       products: { id: string; stock: number; price: number }[];
@@ -25,7 +57,7 @@ test('Full POS, Dynamic QRIS, Stock Opname, Daily/Monthly Report & Sync API life
     // 2. Create Cash transaction
     const cashTxRes = await fetch(`${baseUrl}/api/transactions`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: authHeaders,
       body: JSON.stringify({
         items: [{ productId: firstProd.id, qty: 2 }],
         paymentMethod: 'cash',
@@ -44,7 +76,7 @@ test('Full POS, Dynamic QRIS, Stock Opname, Daily/Monthly Report & Sync API life
     // 3. Create QRIS transaction (auto-generates dynamic QRIS with exact total)
     const qrisTxRes = await fetch(`${baseUrl}/api/transactions`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: authHeaders,
       body: JSON.stringify({
         items: [{ productId: firstProd.id, qty: 1 }],
         paymentMethod: 'qris',
@@ -66,7 +98,7 @@ test('Full POS, Dynamic QRIS, Stock Opname, Daily/Monthly Report & Sync API life
     // 4. Stock Opname adjusts stock and records discrepancy
     const opRes = await fetch(`${baseUrl}/api/stock-opname`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: authHeaders,
       body: JSON.stringify({
         officerName: 'Budi',
         note: 'Cek shift malam',
@@ -84,7 +116,7 @@ test('Full POS, Dynamic QRIS, Stock Opname, Daily/Monthly Report & Sync API life
     assert.equal(op.entries[0].variance, -2);
 
     // 5. Daily & Monthly Report reflect Cash + QRIS totals
-    const dailyRes = await fetch(`${baseUrl}/api/reports/daily`);
+    const dailyRes = await fetch(`${baseUrl}/api/reports/daily`, { headers: authHeaders });
     assert.equal(dailyRes.status, 200);
     const daily = (await dailyRes.json()) as {
       transactionCount: number;
@@ -97,7 +129,7 @@ test('Full POS, Dynamic QRIS, Stock Opname, Daily/Monthly Report & Sync API life
     assert.equal(daily.qrisTotal, qrisTx.total);
     assert.equal(daily.netSales, cashTx.total + qrisTx.total);
 
-    const monthlyRes = await fetch(`${baseUrl}/api/reports/monthly`);
+    const monthlyRes = await fetch(`${baseUrl}/api/reports/monthly`, { headers: authHeaders });
     assert.equal(monthlyRes.status, 200);
     const monthly = (await monthlyRes.json()) as {
       transactionCount: number;
@@ -109,12 +141,12 @@ test('Full POS, Dynamic QRIS, Stock Opname, Daily/Monthly Report & Sync API life
     // 6. Void restores stock
     const voidRes = await fetch(`${baseUrl}/api/transactions/${qrisTx.id}/void`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: authHeaders,
       body: JSON.stringify({ reason: 'Salah input' }),
     });
     assert.equal(voidRes.status, 200);
 
-    const prodAfterVoidRes = await fetch(`${baseUrl}/api/products`);
+    const prodAfterVoidRes = await fetch(`${baseUrl}/api/products`, { headers: authHeaders });
     const prodAfterVoid = (await prodAfterVoidRes.json()) as {
       id: string;
       stock: number;
@@ -125,7 +157,7 @@ test('Full POS, Dynamic QRIS, Stock Opname, Daily/Monthly Report & Sync API life
     // 7. Custom Nominal Bebas QRIS checkout works without affecting catalog stock
     const customRes = await fetch(`${baseUrl}/api/transactions`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: authHeaders,
       body: JSON.stringify({
         items: [{ productId: 'CUSTOM', qty: 1, customName: 'Pesanan Khusus', customPrice: 45000 }],
         paymentMethod: 'qris',
@@ -143,14 +175,14 @@ test('Full POS, Dynamic QRIS, Stock Opname, Daily/Monthly Report & Sync API life
     // 8. Categories & StockConfig CRUD
     const catRes = await fetch(`${baseUrl}/api/categories`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: authHeaders,
       body: JSON.stringify({ name: 'Dessert', color: 'amber' }),
     });
     assert.equal(catRes.status, 201);
 
     const cfgRes = await fetch(`${baseUrl}/api/stock-config`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
+      headers: authHeaders,
       body: JSON.stringify({
         defaultMinStock: 7,
         units: ['pcs', 'box'],
@@ -163,10 +195,10 @@ test('Full POS, Dynamic QRIS, Stock Opname, Daily/Monthly Report & Sync API life
     assert.equal(cfg.defaultMinStock, 7);
     assert.deepEqual(cfg.units, ['pcs', 'box']);
 
-    // 9. Cash Drawer & Finance Summary (Modal Awal + Cash Sales - Cash Out)
+    // 9. Cash Drawer & Finance Summary
     await fetch(`${baseUrl}/api/cash-movements`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: authHeaders,
       body: JSON.stringify({
         type: 'opening',
         amount: 200000,
@@ -175,7 +207,7 @@ test('Full POS, Dynamic QRIS, Stock Opname, Daily/Monthly Report & Sync API life
     });
     await fetch(`${baseUrl}/api/cash-movements`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: authHeaders,
       body: JSON.stringify({
         type: 'cash_out',
         amount: 25000,
@@ -183,7 +215,7 @@ test('Full POS, Dynamic QRIS, Stock Opname, Daily/Monthly Report & Sync API life
       }),
     });
 
-    const finRes = await fetch(`${baseUrl}/api/finance?range=today`);
+    const finRes = await fetch(`${baseUrl}/api/finance?range=today`, { headers: authHeaders });
     assert.equal(finRes.status, 200);
     const fin = (await finRes.json()) as {
       currentDrawerBalance: number;
@@ -191,16 +223,15 @@ test('Full POS, Dynamic QRIS, Stock Opname, Daily/Monthly Report & Sync API life
       periodQrisSales: number;
       operatingExpenses: number;
     };
-    // Drawer = 200000 + cashTx.total - 25000 (QRIS customTx 45000 does NOT enter cash drawer)
     assert.equal(fin.currentDrawerBalance, 200000 + cashTx.total - 25000);
     assert.equal(fin.periodCashSales, cashTx.total);
     assert.equal(fin.periodQrisSales, 45000);
     assert.equal(fin.operatingExpenses, 25000);
 
-    // 10. Shift Close variance calculation & Stock Movements recorded
+    // 10. Shift Close & Stock Movements
     const shiftRes = await fetch(`${baseUrl}/api/shift-close`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: authHeaders,
       body: JSON.stringify({
         physicalCash: fin.currentDrawerBalance - 5000,
         note: 'Selisih 5rb',
@@ -210,10 +241,35 @@ test('Full POS, Dynamic QRIS, Stock Opname, Daily/Monthly Report & Sync API life
     const shift = (await shiftRes.json()) as { variance: number };
     assert.equal(shift.variance, -5000);
 
-    const finalBoot = (await (await fetch(`${baseUrl}/api/bootstrap`)).json()) as {
+    const finalBoot = (await (await fetch(`${baseUrl}/api/bootstrap`, { headers: authHeaders })).json()) as {
       stockMovements: { type: string }[];
     };
     assert.ok(finalBoot.stockMovements.length >= 3);
+
+    // 11. Change credentials & verify new password works
+    const updAuthRes = await fetch(`${baseUrl}/api/auth/credentials`, {
+      method: 'PUT',
+      headers: authHeaders,
+      body: JSON.stringify({
+        currentPassword: '123456',
+        newUsername: 'owner',
+        newDisplayName: 'Pemilik Toko',
+        newPassword: 'secret99',
+      }),
+    });
+    assert.equal(updAuthRes.status, 200);
+    const updAuth = (await updAuthRes.json()) as {
+      user: { username: string; isDefaultPassword: boolean };
+    };
+    assert.equal(updAuth.user.username, 'owner');
+    assert.equal(updAuth.user.isDefaultPassword, false);
+
+    const reloginRes = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'owner', password: 'secret99' }),
+    });
+    assert.equal(reloginRes.status, 200);
   } finally {
     await handle.close();
     fs.rmSync(tmpDir, { recursive: true, force: true });

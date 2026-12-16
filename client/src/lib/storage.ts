@@ -1,5 +1,6 @@
 import {
   AppDatabase,
+  AuthProfile,
   CashMovement,
   CashMovementType,
   CategoryItem,
@@ -28,7 +29,189 @@ import {
 const DB_KEY = 'kasir_pos_db_v1';
 const SERVER_URL_KEY = 'kasir_pos_server_url_v1';
 const QUEUE_KEY = 'kasir_pos_sync_queue_v1';
+const AUTH_SESSION_KEY = 'kasirku_auth_session_v1';
+const OFFLINE_CRED_KEY = 'kasirku_offline_cred_v1';
 const DEFAULT_WASMER_URL = 'https://kasirku.wasmer.app';
+
+export interface AuthSession {
+  token: string;
+  user: AuthProfile;
+}
+
+interface OfflineCredentialCache {
+  username: string;
+  displayName: string;
+  isDefaultPassword: boolean;
+  verifier: string;
+}
+
+let unauthorizedHandler: (() => void) | null = null;
+export function setUnauthorizedHandler(fn: (() => void) | null) {
+  unauthorizedHandler = fn;
+}
+
+async function computeLocalVerifier(username: string, password: string): Promise<string> {
+  const raw = `kasirku:${username.trim().toLowerCase()}:${password}`;
+  if (typeof crypto !== 'undefined' && crypto.subtle) {
+    const buf = await crypto.subtle.digest(
+      'SHA-256',
+      new TextEncoder().encode(raw)
+    );
+    return Array.from(new Uint8Array(buf))
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
+  }
+  // Simple fallback hash for restricted non-HTTPS WebViews
+  let h = 5381;
+  for (let i = 0; i < raw.length; i++) {
+    h = ((h << 5) + h) ^ raw.charCodeAt(i);
+  }
+  return `fb-${(h >>> 0).toString(16)}`;
+}
+
+export function loadAuthSession(): AuthSession | null {
+  try {
+    const raw = localStorage.getItem(AUTH_SESSION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as AuthSession;
+    return parsed?.token && parsed?.user ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveAuthSession(session: AuthSession | null): void {
+  if (!session) {
+    localStorage.removeItem(AUTH_SESSION_KEY);
+  } else {
+    localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(session));
+  }
+}
+
+async function saveOfflineCredential(user: AuthProfile, password: string): Promise<void> {
+  const verifier = await computeLocalVerifier(user.username, password);
+  const cache: OfflineCredentialCache = {
+    username: user.username,
+    displayName: user.displayName,
+    isDefaultPassword: user.isDefaultPassword,
+    verifier,
+  };
+  localStorage.setItem(OFFLINE_CRED_KEY, JSON.stringify(cache));
+}
+
+export async function loginWithServerOrOffline(
+  username: string,
+  password: string
+): Promise<AuthSession> {
+  const cleanUser = username.trim();
+  if (!cleanUser || !password) {
+    throw new Error('Username dan password wajib diisi');
+  }
+
+  const base = resolveApiBase();
+  if (base !== null) {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 8000);
+      let res: Response;
+      try {
+        res = await fetch(`${base}/api/auth/login`, {
+          method: 'POST',
+          signal: controller.signal,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: cleanUser, password }),
+        });
+      } finally {
+        clearTimeout(timer);
+      }
+
+      const data = await res.json();
+      if (!res.ok) {
+        // Explicit auth rejection from server — do not fall back to offline
+        const err = new Error(data?.error || 'Username atau password salah') as Error & {
+          isAuthRejection?: boolean;
+        };
+        err.isAuthRejection = true;
+        throw err;
+      }
+
+      const session = data as AuthSession;
+      saveAuthSession(session);
+      await saveOfflineCredential(session.user, password);
+      return session;
+    } catch (err) {
+      if ((err as { isAuthRejection?: boolean })?.isAuthRejection) {
+        throw err;
+      }
+      // Network offline / unreachable: allow offline verification if APK
+      if (!isPackagedAppOrigin()) {
+        throw new Error('Tidak dapat terhubung ke server untuk login');
+      }
+    }
+  }
+
+  // Offline APK verification
+  const rawCache = localStorage.getItem(OFFLINE_CRED_KEY);
+  const enteredVerifier = await computeLocalVerifier(cleanUser, password);
+  if (rawCache) {
+    const cached = JSON.parse(rawCache) as OfflineCredentialCache;
+    if (
+      cached.username.toLowerCase() === cleanUser.toLowerCase() &&
+      cached.verifier === enteredVerifier
+    ) {
+      const session: AuthSession = {
+        token: 'offline-session',
+        user: {
+          username: cached.username,
+          displayName: cached.displayName,
+          isDefaultPassword: cached.isDefaultPassword,
+        },
+      };
+      saveAuthSession(session);
+      return session;
+    }
+    throw new Error('Username atau password salah');
+  }
+
+  // Fresh offline APK before ever contacting server: default admin / 123456
+  if (cleanUser.toLowerCase() === 'admin' && password === '123456') {
+    const user: AuthProfile = {
+      username: 'admin',
+      displayName: 'Admin KasirKu',
+      isDefaultPassword: true,
+    };
+    const session: AuthSession = { token: 'offline-session', user };
+    saveAuthSession(session);
+    await saveOfflineCredential(user, password);
+    return session;
+  }
+
+  throw new Error('Username atau password salah');
+}
+
+export async function updateAuthCredentialsRemote(input: {
+  currentPassword: string;
+  newUsername: string;
+  newDisplayName: string;
+  newPassword?: string;
+}): Promise<AuthSession> {
+  const data = await apiFetch<AuthSession>('/api/auth/credentials', {
+    method: 'PUT',
+    body: JSON.stringify(input),
+  });
+  saveAuthSession(data);
+  await saveOfflineCredential(
+    data.user,
+    input.newPassword && input.newPassword.length > 0
+      ? input.newPassword
+      : input.currentPassword
+  );
+  return data;
+}
+
+export function logoutSession(): void {
+  saveAuthSession(null);
+}
 
 export interface SyncOperation {
   id: string;
@@ -165,6 +348,7 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   if (base === null) {
     throw new Error('SERVER_NOT_CONFIGURED');
   }
+  const session = loadAuthSession();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 8000);
   try {
@@ -173,10 +357,18 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
       signal: controller.signal,
       headers: {
         'Content-Type': 'application/json',
+        ...(session?.token && session.token !== 'offline-session'
+          ? { Authorization: `Bearer ${session.token}` }
+          : {}),
         ...(init?.headers ?? {}),
       },
     });
     const data = await res.json();
+    if (res.status === 401) {
+      saveAuthSession(null);
+      if (unauthorizedHandler) unauthorizedHandler();
+      throw new Error(data?.error || 'Sesi berakhir, silakan login ulang');
+    }
     if (!res.ok) {
       throw new Error(data?.error || `HTTP ${res.status}`);
     }

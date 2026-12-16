@@ -217,6 +217,15 @@ export function App() {
     [db.products]
   );
 
+  const sidebarItems: SidebarNavItem<HubId>[] = useMemo(
+    () =>
+      NAV_HUBS.map((h) => ({
+        ...h,
+        badge: h.id === 'inventory' ? lowStockAlertCount : undefined,
+      })),
+    [lowStockAlertCount]
+  );
+
   const handleSaveCategory = async (
     cat: Partial<CategoryItem> & { name: string }
   ) => {
@@ -382,15 +391,6 @@ export function App() {
       />
     );
   }
-
-  const sidebarItems: SidebarNavItem<HubId>[] = useMemo(
-    () =>
-      NAV_HUBS.map((h) => ({
-        ...h,
-        badge: h.id === 'inventory' ? lowStockAlertCount : undefined,
-      })),
-    [lowStockAlertCount]
-  );
 
   const activeHubMeta = NAV_HUBS.find((h) => h.id === activeHub) ?? NAV_HUBS[0];
   const viewKey =

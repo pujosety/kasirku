@@ -334,7 +334,7 @@ export function App() {
   return (
     <div className="min-h-[100dvh] bg-slate-50 pb-[calc(6.5rem+env(safe-area-inset-bottom))] md:pb-8">
       {/* Top Navbar (Desktop full nav + Mobile compact header) */}
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur no-print">
+      <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 pt-[env(safe-area-inset-top)] shadow-sm backdrop-blur no-print">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2 sm:px-6 sm:py-2.5">
           <div className="flex min-w-0 items-center gap-2">
             <button

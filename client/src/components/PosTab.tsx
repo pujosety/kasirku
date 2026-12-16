@@ -512,7 +512,7 @@ export const PosTab: React.FC<PosTabProps> = ({
               value={orderDiscount}
               onChange={(e) => setOrderDiscount(e.target.value.replace(/[^\d]/g, ''))}
               placeholder={discountMode === 'pct' ? '0 %' : '0'}
-              className="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-bold text-slate-800"
+              className="liquid-glass-input mt-1 w-full rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-800"
             />
           </div>
           <div>
@@ -523,8 +523,8 @@ export const PosTab: React.FC<PosTabProps> = ({
               type="text"
               value={orderNote}
               onChange={(e) => setOrderNote(e.target.value)}
-              placeholder="Meja 3 / Takeaway"
-              className="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs text-slate-800"
+              placeholder="Meja / Catatan"
+              className="liquid-glass-input mt-1 w-full rounded-xl px-2.5 py-1.5 text-xs text-slate-800"
             />
           </div>
           <div className="col-span-2">
@@ -532,8 +532,8 @@ export const PosTab: React.FC<PosTabProps> = ({
               type="text"
               value={customerName}
               onChange={(e) => setCustomerName(e.target.value)}
-              placeholder="Nama Pelanggan (opsional, tampil di struk)"
-              className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs text-slate-800"
+              placeholder="Nama pelanggan (opsional)"
+              className="liquid-glass-input w-full rounded-xl px-2.5 py-1.5 text-xs text-slate-800"
             />
           </div>
         </div>
@@ -590,71 +590,74 @@ export const PosTab: React.FC<PosTabProps> = ({
             type="button"
             disabled={cart.length === 0}
             onClick={() => openCartCheckout('cash')}
-            className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-emerald-600 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-40"
+            className="liquid-btn-primary flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-bold text-white disabled:opacity-40"
           >
             <Banknote className="h-4 w-4" />
-            Bayar Tunai
+            Tunai
           </button>
           <button
             type="button"
             disabled={cart.length === 0}
             onClick={() => openCartCheckout('qris')}
-            className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-teal-600 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-teal-700 disabled:opacity-40"
+            className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-teal-600 to-cyan-600 py-2 text-xs font-bold text-white shadow-glass-sm transition hover:brightness-105 active:scale-[0.97] disabled:opacity-40"
           >
             <QrCode className="h-4 w-4" />
-            Bayar QRIS
+            QRIS
           </button>
         </div>
       </div>
     </div>
   );
 
-  return (
-    <div className="space-y-3">
-      {/* Kasir Mode Switcher + Drafts */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="grid w-full grid-cols-2 rounded-2xl p-1 liquid-glass-pill sm:inline-flex sm:w-fit">
-          <button
-            type="button"
-            onClick={() => setPosMode('menu')}
-            className={`inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all duration-200 ease-apple ${
-              posMode === 'menu'
-                ? 'liquid-btn-primary text-white'
-                : 'text-slate-600 hover:bg-white/60'
-            }`}
-          >
-            <Grid className="h-3.5 w-3.5" />
-            Menu Produk
-          </button>
-          <button
-            type="button"
-            onClick={() => setPosMode('custom')}
-            className={`inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all duration-200 ease-apple ${
-              posMode === 'custom'
-                ? 'liquid-btn-primary text-white'
-                : 'text-slate-600 hover:bg-white/60'
-            }`}
-          >
-            <Calculator className="h-3.5 w-3.5" />
-            Nominal Bebas
-          </button>
-        </div>
-
-        {drafts.length > 0 && (
-          <button
-            type="button"
-            onClick={() => setDraftsModalOpen(true)}
-            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-100"
-          >
-            <BookmarkCheck className="h-4 w-4" />
-            Draft Pesanan ({drafts.length})
-          </button>
-        )}
+  const renderModeSwitcher = () => (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="grid w-full grid-cols-2 rounded-2xl p-1 liquid-glass-pill sm:inline-flex sm:w-fit">
+        <button
+          type="button"
+          onClick={() => setPosMode('menu')}
+          className={`inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all duration-200 ease-apple ${
+            posMode === 'menu'
+              ? 'liquid-btn-primary text-white'
+              : 'text-slate-600 hover:bg-white/60'
+          }`}
+        >
+          <Grid className="h-3.5 w-3.5" />
+          Menu Produk
+        </button>
+        <button
+          type="button"
+          onClick={() => setPosMode('custom')}
+          className={`inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all duration-200 ease-apple ${
+            posMode === 'custom'
+              ? 'liquid-btn-primary text-white'
+              : 'text-slate-600 hover:bg-white/60'
+          }`}
+        >
+          <Calculator className="h-3.5 w-3.5" />
+          Nominal Bebas
+        </button>
       </div>
 
+      {drafts.length > 0 && (
+        <button
+          type="button"
+          onClick={() => setDraftsModalOpen(true)}
+          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50/90 px-3 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-100"
+        >
+          <BookmarkCheck className="h-4 w-4" />
+          Draft Pesanan ({drafts.length})
+        </button>
+      )}
+    </div>
+  );
+
+  return (
+    <div className="space-y-3">
       {posMode === 'custom' ? (
-        /* Mode Nominal Bebas (Numpad -> Bayar Tunai / QRIS Dinamis -> Struk) */
-        <div className="mx-auto max-w-xl rounded-[26px] p-4 liquid-glass-card sm:p-5">
+        <div className="space-y-3">
+          {renderModeSwitcher()}
+          {/* Mode Nominal Bebas (Numpad -> Bayar Tunai / QRIS Dinamis -> Struk) */}
+          <div className="mx-auto max-w-xl rounded-[26px] p-4 liquid-glass-card sm:p-5">
           <div className="text-center">
             <span className="inline-flex items-center gap-1 rounded-full bg-teal-50 px-2.5 py-0.5 text-[11px] font-bold text-teal-700">
               Kasir Kilat • Langsung ke Pembayaran & Struk
@@ -736,12 +739,14 @@ export const PosTab: React.FC<PosTabProps> = ({
               QRIS
             </button>
           </div>
+          </div>
         </div>
       ) : (
-        /* Mode Menu Produk + Keranjang */
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-          {/* Left: Catalog */}
+        /* Mode Menu Produk + Pinned Sticky Keranjang */
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start">
+          {/* Left: Mode Switcher + Catalog */}
           <div className="space-y-3 lg:col-span-8">
+            {renderModeSwitcher()}
             <div className="relative">
               <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input
@@ -853,8 +858,8 @@ export const PosTab: React.FC<PosTabProps> = ({
             </div>
           </div>
 
-          {/* Desktop Cart Sidebar */}
-          <div className="hidden rounded-[26px] p-4 liquid-glass-strong lg:sticky lg:top-20 lg:col-span-4 lg:block lg:h-[calc(100dvh-132px)]">
+          {/* Desktop Pinned Sticky Cart Sidebar (fixed height, never shifts) */}
+          <div className="hidden rounded-[26px] p-3.5 liquid-glass-strong lg:sticky lg:top-0 lg:col-span-4 lg:block lg:h-[calc(100dvh-6.25rem)] xl:p-4">
             {renderCartContent()}
           </div>
         </div>

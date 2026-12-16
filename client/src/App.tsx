@@ -401,9 +401,9 @@ export function App() {
       : activeHub;
 
   return (
-    <div className="kasirku-ambient-bg min-h-[100dvh] pb-[calc(6.75rem+env(safe-area-inset-bottom))] md:pb-6">
-      <div className="mx-auto max-w-[1440px] md:flex md:items-start md:gap-4 md:px-4 md:py-3">
-        {/* Desktop Collapsible & Morphing Liquid Glass Sidebar (>= md) */}
+    <div className="kasirku-ambient-bg min-h-[100dvh] pb-[calc(6.75rem+env(safe-area-inset-bottom))] md:h-[100dvh] md:overflow-hidden md:pb-0">
+      <div className="mx-auto max-w-[1440px] md:flex md:h-full md:items-stretch md:gap-4 md:px-4 md:py-3">
+        {/* Desktop Collapsible & Morphing Liquid Glass Sidebar (>= md, permanently pinned) */}
         <DesktopSidebar
           storeName={db.settings.storeName || 'KasirKu'}
           userName={authSession.user.displayName}
@@ -421,9 +421,9 @@ export function App() {
           onLogout={handleLogout}
         />
 
-        <div className="min-w-0 flex-1">
-          {/* Sticky Liquid Glass Header (Mobile full status + Desktop slim utility bar) */}
-          <header className="sticky top-0 z-30 border-b border-white/70 pt-[env(safe-area-inset-top)] liquid-glass md:top-3 md:mx-0 md:rounded-[22px] md:border no-print">
+        <div className="min-w-0 flex-1 md:flex md:min-h-0 md:flex-col md:gap-3">
+          {/* Pinned Liquid Glass Header (Mobile sticky top + Desktop fixed top bar) */}
+          <header className="sticky top-0 z-30 border-b border-white/70 pt-[env(safe-area-inset-top)] liquid-glass md:static md:shrink-0 md:rounded-[22px] md:border md:pt-0 no-print">
             <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2 sm:px-5 sm:py-2.5">
               {/* Mobile Brand + Live Pills */}
               <div className="flex min-w-0 items-center gap-2 md:hidden">
@@ -533,8 +533,8 @@ export function App() {
             </div>
           </header>
 
-          {/* Main Content */}
-          <main className="mx-auto max-w-7xl px-3 py-4 sm:px-4 md:px-1 md:py-4">
+          {/* Main Content (scrolls cleanly underneath fixed sidebar & header on desktop) */}
+          <main className="mx-auto w-full max-w-7xl px-3 py-4 sm:px-4 md:min-h-0 md:flex-1 md:overflow-y-auto md:px-0 md:py-0 md:pr-0.5 no-scrollbar">
             {authSession.user.isDefaultPassword && activeHub !== 'settings' && (
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200/80 bg-amber-50/80 px-3.5 py-2.5 text-xs text-amber-900 backdrop-blur no-print">
                 <div className="flex items-center gap-2">

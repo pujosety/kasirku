@@ -59,7 +59,7 @@ export function DesktopSidebar<T extends string>({
   return (
     <aside
       aria-label="Navigasi Utama Desktop"
-      className={`sticky top-3 z-40 hidden h-[calc(100dvh-1.5rem)] shrink-0 flex-col justify-between rounded-[28px] p-3 liquid-glass-strong transition-[width] duration-300 ease-morph will-change-[width] md:flex no-print ${
+      className={`relative z-40 hidden h-full shrink-0 flex-col justify-between rounded-[28px] p-3 liquid-glass-strong transition-[width] duration-300 ease-morph will-change-[width] md:flex no-print ${
         collapsed ? 'w-[78px]' : 'w-[252px]'
       }`}
     >

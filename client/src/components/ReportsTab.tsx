@@ -116,12 +116,12 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
   return (
     <div className="space-y-4">
       {/* Header & Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-3 no-print">
-        <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+      <div className="flex flex-col justify-between gap-2.5 sm:flex-row sm:flex-wrap sm:items-center no-print">
+        <div className="grid w-full grid-cols-2 rounded-xl border border-slate-200 bg-white p-1 shadow-sm sm:inline-flex sm:w-fit">
           <button
             type="button"
             onClick={() => setMode('daily')}
-            className={`rounded-lg px-3.5 py-1.5 text-xs font-bold ${
+            className={`rounded-lg px-3.5 py-1.5 text-center text-xs font-bold ${
               mode === 'daily'
                 ? 'bg-emerald-600 text-white'
                 : 'text-slate-600 hover:bg-slate-50'
@@ -132,7 +132,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
           <button
             type="button"
             onClick={() => setMode('monthly')}
-            className={`rounded-lg px-3.5 py-1.5 text-xs font-bold ${
+            className={`rounded-lg px-3.5 py-1.5 text-center text-xs font-bold ${
               mode === 'monthly'
                 ? 'bg-emerald-600 text-white'
                 : 'text-slate-600 hover:bg-slate-50'
@@ -142,7 +142,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end">
           {mode === 'daily' && (
             <div className="flex gap-1">
               <button

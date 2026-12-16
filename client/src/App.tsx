@@ -358,17 +358,17 @@ export function App() {
                   type="button"
                   onClick={jumpToSalesReport}
                   title="Lihat Laporan Penjualan Harian"
-                  className="inline-flex items-center rounded-md bg-slate-100 px-1.5 py-0.5 text-slate-700 hover:bg-slate-200"
+                  className="inline-flex items-center whitespace-nowrap rounded-md bg-slate-100 px-1.5 py-0.5 text-slate-700 hover:bg-slate-200"
                 >
                   Omzet: <strong className="ml-1 text-emerald-700">{formatRupiah(todaySales)}</strong>
                 </button>
                 <button
                   type="button"
                   onClick={jumpToFinance}
-                  className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-1.5 py-0.5 font-bold text-emerald-800 hover:bg-emerald-100"
+                  className="inline-flex items-center gap-1 whitespace-nowrap rounded-md bg-emerald-50 px-1.5 py-0.5 font-bold text-emerald-800 hover:bg-emerald-100"
                   title="Lihat rincian Laci Tunai & Keuangan"
                 >
-                  <Vault className="h-3 w-3 text-emerald-600" />
+                  <Vault className="h-3 w-3 shrink-0 text-emerald-600" />
                   Laci: {formatRupiah(drawerBalance)}
                 </button>
               </div>
@@ -598,10 +598,7 @@ export function App() {
             {reportsSub === 'analytics' && (
               <AnalyticsTab
                 db={db}
-                drawerBalance={drawerBalance}
                 onOpenCashier={() => setActiveHub('pos')}
-                onOpenSales={() => setReportsSub('sales')}
-                onOpenFinance={() => setReportsSub('finance')}
                 onOpenRestock={() => jumpToInventory('catalog')}
               />
             )}

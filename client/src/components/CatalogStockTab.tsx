@@ -298,14 +298,14 @@ export const CatalogStockTab: React.FC<CatalogStockTabProps> = ({
 
       {/* KPI Summary */}
       <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-        <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm">
+        <div className="liquid-glass-card rounded-2xl p-3.5">
           <div className="text-[11px] font-semibold text-slate-500">Total Item Menu</div>
           <div className="mt-1 text-lg font-extrabold text-slate-900">
             {stats.totalSkus} SKU
           </div>
           <div className="text-[11px] text-slate-400">{stats.totalUnits} total unit</div>
         </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm">
+        <div className="liquid-glass-card rounded-2xl p-3.5">
           <div className="text-[11px] font-semibold text-slate-500">Nilai Stok (HPP)</div>
           <div className="mt-1 text-lg font-extrabold text-emerald-700">
             {formatRupiah(stats.inventoryValue)}
@@ -317,7 +317,7 @@ export const CatalogStockTab: React.FC<CatalogStockTabProps> = ({
           onClick={() =>
             setStockStatusFilter(stockStatusFilter === 'low' ? 'all' : 'low')
           }
-          className="rounded-2xl border border-amber-200 bg-amber-50/70 p-3.5 text-left shadow-sm transition hover:bg-amber-50"
+          className="liquid-glass-card rounded-2xl !border-amber-200/80 !bg-amber-50/60 p-3.5 text-left hover:!bg-amber-50/80"
         >
           <div className="text-[11px] font-semibold text-amber-800">Stok Menipis</div>
           <div className="mt-1 text-lg font-extrabold text-amber-700">
@@ -330,7 +330,7 @@ export const CatalogStockTab: React.FC<CatalogStockTabProps> = ({
           onClick={() =>
             setStockStatusFilter(stockStatusFilter === 'out' ? 'all' : 'out')
           }
-          className="rounded-2xl border border-rose-200 bg-rose-50/70 p-3.5 text-left shadow-sm transition hover:bg-rose-50"
+          className="liquid-glass-card rounded-2xl !border-rose-200/80 !bg-rose-50/60 p-3.5 text-left hover:!bg-rose-50/80"
         >
           <div className="text-[11px] font-semibold text-rose-800">Stok Habis</div>
           <div className="mt-1 text-lg font-extrabold text-rose-700">
@@ -341,7 +341,7 @@ export const CatalogStockTab: React.FC<CatalogStockTabProps> = ({
       </div>
 
       {/* Filter Bar */}
-      <div className="grid grid-cols-1 gap-2 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:flex sm:flex-wrap sm:items-center">
+      <div className="liquid-glass-card grid grid-cols-1 gap-2 rounded-2xl p-3 sm:flex sm:flex-wrap sm:items-center">
         <div className="relative min-w-0 flex-1 sm:min-w-[200px]">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
@@ -404,7 +404,7 @@ export const CatalogStockTab: React.FC<CatalogStockTabProps> = ({
             return (
               <div
                 key={p.id}
-                className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm"
+                className="liquid-glass-card rounded-2xl p-3.5"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
@@ -511,7 +511,7 @@ export const CatalogStockTab: React.FC<CatalogStockTabProps> = ({
       </div>
 
       {/* Desktop Table (>= md) */}
-      <div className="hidden overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm md:block">
+      <div className="liquid-glass-card hidden overflow-hidden rounded-2xl md:block">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="border-b border-slate-200 bg-slate-50 text-slate-500">
@@ -648,8 +648,8 @@ export const CatalogStockTab: React.FC<CatalogStockTabProps> = ({
 
       {/* Kartu Stok / Mutasi Modal */}
       {historyProduct && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3">
-          <div className="max-h-[85dvh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 p-3 backdrop-blur-md">
+          <div className="glass-modal-enter max-h-[85dvh] w-full max-w-lg overflow-y-auto rounded-[26px] p-5 liquid-glass-modal">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
                 <h3 className="text-base font-bold text-slate-900">
@@ -712,10 +712,10 @@ export const CatalogStockTab: React.FC<CatalogStockTabProps> = ({
 
       {/* Quick Restock Modal */}
       {restockTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 p-3 backdrop-blur-md">
           <form
             onSubmit={handleCommitRestock}
-            className="w-full max-w-xs space-y-3 rounded-2xl bg-white p-5 shadow-2xl"
+            className="glass-modal-enter w-full max-w-xs space-y-3 rounded-[26px] p-5 liquid-glass-modal"
           >
             <div className="flex items-center justify-between border-b border-slate-100 pb-2">
               <h3 className="text-sm font-bold text-slate-900">Restock Cepat</h3>
@@ -773,10 +773,10 @@ export const CatalogStockTab: React.FC<CatalogStockTabProps> = ({
 
       {/* Add/Edit Product Modal (Tinggal Pilih Kategori & Parameter Stok!) */}
       {modalOpen && editing && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 p-3 backdrop-blur-md">
           <form
             onSubmit={handleSubmit}
-            className="max-h-[92dvh] w-full max-w-md space-y-3 overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl"
+            className="glass-modal-enter max-h-[92dvh] w-full max-w-md space-y-3 overflow-y-auto rounded-[26px] p-5 liquid-glass-modal"
           >
             <div className="flex items-center justify-between border-b border-slate-100 pb-2">
               <h3 className="text-base font-bold text-slate-900">

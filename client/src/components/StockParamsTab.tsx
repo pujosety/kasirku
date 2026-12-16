@@ -111,7 +111,7 @@ export const StockParamsTab: React.FC<StockParamsTabProps> = ({
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
       {/* Master Kategori */}
-      <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-6">
+      <div className="liquid-glass-card space-y-4 rounded-2xl p-5 lg:col-span-6">
         <div className="flex items-center gap-2">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
             <Layers className="h-5 w-5" />
@@ -256,7 +256,7 @@ export const StockParamsTab: React.FC<StockParamsTabProps> = ({
       </div>
 
       {/* Parameter Stok */}
-      <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-6">
+      <div className="liquid-glass-card space-y-4 rounded-2xl p-5 lg:col-span-6">
         <div className="flex items-center gap-2">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-50 text-teal-600">
             <Sliders className="h-5 w-5" />

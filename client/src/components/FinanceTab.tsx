@@ -150,7 +150,7 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
           </p>
         </div>
 
-        <div className="grid w-full grid-cols-4 rounded-xl border border-slate-200 bg-white p-1 shadow-sm sm:inline-flex sm:w-fit">
+        <div className="grid w-full grid-cols-4 rounded-2xl p-1 liquid-glass-pill sm:inline-flex sm:w-fit">
           {(
             [
               { id: 'today', label: 'Hari Ini' },
@@ -163,10 +163,10 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
               key={r.id}
               type="button"
               onClick={() => setRange(r.id)}
-              className={`rounded-lg px-2.5 py-1.5 text-xs font-bold transition ${
+              className={`rounded-xl px-2.5 py-1.5 text-xs font-bold transition-all duration-200 ease-apple ${
                 range === r.id
-                  ? 'bg-emerald-600 text-white'
-                  : 'text-slate-600 hover:bg-slate-50'
+                  ? 'liquid-btn-primary text-white'
+                  : 'text-slate-600 hover:bg-white/60'
               }`}
             >
               {r.label}
@@ -176,7 +176,7 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
       </div>
 
       {/* Live Cash Drawer Hero Card */}
-      <div className="rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-700 to-teal-700 p-4 text-white shadow-md sm:p-5">
+      <div className="rounded-[26px] border border-emerald-300/40 bg-gradient-to-br from-emerald-700/95 via-emerald-600/95 to-teal-700/95 p-4 text-white shadow-glass-lg backdrop-blur-xl sm:p-5">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:flex-wrap sm:items-start">
           <div>
             <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-bold">
@@ -266,7 +266,7 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
 
       {/* Detailed P&L + Inventory Valuation */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:col-span-7">
+        <div className="liquid-glass-card rounded-2xl p-4 lg:col-span-7">
           <div className="flex items-center gap-2 border-b border-slate-100 pb-2.5">
             <TrendingUp className="h-4 w-4 text-emerald-600" />
             <h3 className="text-sm font-bold text-slate-900">
@@ -331,7 +331,7 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
 
         {/* Inventory Valuation + Shift History */}
         <div className="space-y-4 lg:col-span-5">
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <div className="liquid-glass-card rounded-2xl p-4">
             <div className="flex items-center gap-2 border-b border-slate-100 pb-2">
               <Banknote className="h-4 w-4 text-emerald-600" />
               <h3 className="text-sm font-bold text-slate-900">
@@ -358,7 +358,7 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <div className="liquid-glass-card rounded-2xl p-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-2">
               <h3 className="text-sm font-bold text-slate-900">
                 Riwayat Cek Fisik / Tutup Shift
@@ -410,7 +410,7 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
       </div>
 
       {/* Chronological Cash Ledger */}
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div className="liquid-glass-card overflow-hidden rounded-2xl">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
           <div className="flex items-center gap-2">
             <BookOpen className="h-4 w-4 text-emerald-600" />
@@ -578,10 +578,10 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
 
       {/* Cash Movement Modal */}
       {cashModalType && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 p-3 backdrop-blur-md">
           <form
             onSubmit={handleSubmitCashMovement}
-            className="w-full max-w-sm space-y-3 rounded-2xl bg-white p-5 shadow-2xl"
+            className="glass-modal-enter w-full max-w-sm space-y-3 rounded-[26px] p-5 liquid-glass-modal"
           >
             <div className="flex items-center justify-between border-b border-slate-100 pb-2">
               <h3 className="text-sm font-bold text-slate-900">
@@ -651,10 +651,10 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
 
       {/* Shift Close / Physical Cash Check Modal */}
       {shiftModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 p-3 backdrop-blur-md">
           <form
             onSubmit={handleCommitShiftClose}
-            className="w-full max-w-sm space-y-3 rounded-2xl bg-white p-5 shadow-2xl"
+            className="glass-modal-enter w-full max-w-sm space-y-3 rounded-[26px] p-5 liquid-glass-modal"
           >
             <div className="flex items-center justify-between border-b border-slate-100 pb-2">
               <h3 className="text-sm font-bold text-slate-900">

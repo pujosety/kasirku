@@ -84,7 +84,7 @@ export const AnalyticsTab: React.FC<AnalyticsTabProps> = ({
           </p>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end">
-          <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+          <div className="inline-flex rounded-2xl p-1 liquid-glass-pill">
             {(
               [
                 { id: 'today', label: 'Hari Ini' },
@@ -99,10 +99,10 @@ export const AnalyticsTab: React.FC<AnalyticsTabProps> = ({
                   setRange(r.id);
                   setSelectedTrendLabel(null);
                 }}
-                className={`rounded-lg px-2.5 py-1.5 text-xs font-bold transition sm:px-3 ${
+                className={`rounded-xl px-2.5 py-1.5 text-xs font-bold transition-all duration-200 ease-apple sm:px-3 ${
                   range === r.id
-                    ? 'bg-emerald-600 text-white'
-                    : 'text-slate-600 hover:bg-slate-50'
+                    ? 'liquid-btn-primary text-white'
+                    : 'text-slate-600 hover:bg-white/60'
                 }`}
               >
                 {r.label}
@@ -113,7 +113,7 @@ export const AnalyticsTab: React.FC<AnalyticsTabProps> = ({
             <button
               type="button"
               onClick={onOpenCashier}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.98]"
+              className="liquid-btn-primary inline-flex min-h-[38px] items-center gap-1.5 rounded-2xl px-3.5 py-2 text-xs font-bold text-white"
             >
               <ShoppingCart className="h-3.5 w-3.5" />
               Buka Kasir
@@ -125,7 +125,7 @@ export const AnalyticsTab: React.FC<AnalyticsTabProps> = ({
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div className="liquid-glass-card rounded-2xl p-4">
           <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
             <span>Total Omzet</span>
             <DollarSign className="h-4 w-4 text-emerald-600" />
@@ -138,7 +138,7 @@ export const AnalyticsTab: React.FC<AnalyticsTabProps> = ({
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div className="liquid-glass-card rounded-2xl p-4">
           <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
             <span>Laba Kotor</span>
             <TrendingUp className="h-4 w-4 text-emerald-600" />
@@ -155,7 +155,7 @@ export const AnalyticsTab: React.FC<AnalyticsTabProps> = ({
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div className="liquid-glass-card rounded-2xl p-4">
           <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
             <span>Total Transaksi</span>
             <ShoppingCart className="h-4 w-4 text-teal-600" />
@@ -168,7 +168,7 @@ export const AnalyticsTab: React.FC<AnalyticsTabProps> = ({
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div className="liquid-glass-card rounded-2xl p-4">
           <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
             <span>Rata-rata Struk</span>
             <BarChart3 className="h-4 w-4 text-emerald-600" />
@@ -182,7 +182,7 @@ export const AnalyticsTab: React.FC<AnalyticsTabProps> = ({
 
       {/* Interactive Trend & SVG Donut */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:col-span-8">
+        <div className="liquid-glass-card rounded-2xl p-4 lg:col-span-8">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="text-sm font-bold text-slate-900">
@@ -247,7 +247,7 @@ export const AnalyticsTab: React.FC<AnalyticsTabProps> = ({
           </div>
         </div>
 
-        <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:col-span-4">
+        <div className="liquid-glass-card space-y-4 rounded-2xl p-4 lg:col-span-4">
           <div className="flex items-center gap-2">
             <CreditCard className="h-4 w-4 text-emerald-600" />
             <h3 className="text-sm font-bold text-slate-900">Metode Pembayaran</h3>
@@ -325,7 +325,7 @@ export const AnalyticsTab: React.FC<AnalyticsTabProps> = ({
 
       {/* Top Products Podium & Low Stock */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:col-span-7">
+        <div className="liquid-glass-card rounded-2xl p-4 lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Award className="h-4 w-4 text-amber-500" />
@@ -411,7 +411,7 @@ export const AnalyticsTab: React.FC<AnalyticsTabProps> = ({
           )}
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:col-span-5">
+        <div className="liquid-glass-card rounded-2xl p-4 lg:col-span-5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <AlertTriangle className="h-4 w-4 text-amber-500" />

@@ -173,8 +173,8 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
   return (
     <>
       {printSheet}
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 no-print">
-        <div className="max-h-[92dvh] w-full max-w-sm overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl">
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 p-3 backdrop-blur-md no-print">
+        <div className="glass-modal-enter max-h-[92dvh] w-full max-w-sm overflow-y-auto rounded-[28px] p-5 liquid-glass-modal">
           <div className="flex justify-end">
             <button
               type="button"

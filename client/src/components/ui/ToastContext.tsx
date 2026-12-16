@@ -48,12 +48,12 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({
         {toasts.map((t) => {
           const styles =
             t.tone === 'success'
-              ? 'border-emerald-200 bg-emerald-600 text-white'
+              ? 'border-emerald-300/60 bg-emerald-600/88 text-white'
               : t.tone === 'error'
-              ? 'border-rose-200 bg-rose-600 text-white'
+              ? 'border-rose-300/60 bg-rose-600/88 text-white'
               : t.tone === 'warning'
-              ? 'border-amber-200 bg-amber-500 text-white'
-              : 'border-slate-700 bg-slate-900 text-white';
+              ? 'border-amber-300/60 bg-amber-500/90 text-white'
+              : 'border-white/30 bg-slate-900/85 text-white';
 
           const Icon =
             t.tone === 'success'
@@ -67,7 +67,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({
           return (
             <div
               key={t.id}
-              className={`pointer-events-auto flex max-w-sm items-center gap-2.5 rounded-2xl border px-4 py-2.5 text-xs font-bold shadow-lg transition-all ${styles}`}
+              className={`glass-modal-enter pointer-events-auto flex max-w-sm items-center gap-2.5 rounded-2xl border px-4 py-2.5 text-xs font-bold shadow-glass-lg backdrop-blur-xl ${styles}`}
             >
               <Icon className="h-4 w-4 shrink-0" />
               <span className="flex-1">{t.message}</span>

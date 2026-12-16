@@ -117,14 +117,14 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
     <div className="space-y-4">
       {/* Header & Controls */}
       <div className="flex flex-col justify-between gap-2.5 sm:flex-row sm:flex-wrap sm:items-center no-print">
-        <div className="grid w-full grid-cols-2 rounded-xl border border-slate-200 bg-white p-1 shadow-sm sm:inline-flex sm:w-fit">
+        <div className="grid w-full grid-cols-2 rounded-2xl p-1 liquid-glass-pill sm:inline-flex sm:w-fit">
           <button
             type="button"
             onClick={() => setMode('daily')}
-            className={`rounded-lg px-3.5 py-1.5 text-center text-xs font-bold ${
+            className={`rounded-xl px-3.5 py-1.5 text-center text-xs font-bold transition-all duration-200 ease-apple ${
               mode === 'daily'
-                ? 'bg-emerald-600 text-white'
-                : 'text-slate-600 hover:bg-slate-50'
+                ? 'liquid-btn-primary text-white'
+                : 'text-slate-600 hover:bg-white/60'
             }`}
           >
             Laporan Harian
@@ -132,10 +132,10 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
           <button
             type="button"
             onClick={() => setMode('monthly')}
-            className={`rounded-lg px-3.5 py-1.5 text-center text-xs font-bold ${
+            className={`rounded-xl px-3.5 py-1.5 text-center text-xs font-bold transition-all duration-200 ease-apple ${
               mode === 'monthly'
-                ? 'bg-emerald-600 text-white'
-                : 'text-slate-600 hover:bg-slate-50'
+                ? 'liquid-btn-primary text-white'
+                : 'text-slate-600 hover:bg-white/60'
             }`}
           >
             Laporan Bulanan
@@ -170,28 +170,28 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
             </div>
           )}
 
-          <div className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5">
+          <div className="flex items-center gap-1.5 rounded-xl px-3 py-1.5 liquid-glass-pill">
             <Calendar className="h-4 w-4 text-slate-400" />
             {mode === 'daily' ? (
               <input
                 type="date"
                 value={selectedDate}
                 onChange={(e) => setSelectedDate(e.target.value)}
-                className="text-xs font-bold text-slate-800 focus:outline-none"
+                className="bg-transparent text-xs font-bold text-slate-800 focus:outline-none"
               />
             ) : (
               <input
                 type="month"
                 value={selectedMonth}
                 onChange={(e) => setSelectedMonth(e.target.value)}
-                className="text-xs font-bold text-slate-800 focus:outline-none"
+                className="bg-transparent text-xs font-bold text-slate-800 focus:outline-none"
               />
             )}
           </div>
           <button
             type="button"
             onClick={handleExportCsv}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-slate-700 liquid-glass-pill transition hover:bg-white/90"
           >
             <Download className="h-4 w-4 text-emerald-600" />
             CSV
@@ -199,7 +199,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
           <button
             type="button"
             onClick={triggerPrint}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2 text-xs font-bold text-white hover:bg-slate-800"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900/90 px-3 py-2 text-xs font-bold text-white shadow-glass-sm backdrop-blur transition hover:bg-slate-800"
           >
             <Printer className="h-4 w-4" />
             Cetak
@@ -209,7 +209,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
 
       {/* Report Summary Grid */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-        <div className="col-span-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:col-span-1">
+        <div className="liquid-glass-card col-span-2 rounded-2xl p-4 lg:col-span-1">
           <div className="text-[11px] font-semibold text-slate-500">Omzet Bersih</div>
           <div className="mt-1 text-lg font-extrabold text-slate-900">
             {formatRupiah(active.netSales)}
@@ -219,7 +219,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div className="liquid-glass-card rounded-2xl p-4">
           <div className="text-[11px] font-semibold text-slate-500">Laba Kotor</div>
           <div className="mt-1 text-lg font-extrabold text-emerald-700">
             {formatRupiah(active.grossProfit)}
@@ -229,7 +229,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
           </div>
         </div>
 
-        <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4 shadow-sm">
+        <div className="liquid-glass-card rounded-2xl !border-emerald-200/80 !bg-emerald-50/55 p-4">
           <div className="text-[11px] font-semibold text-emerald-700">Setoran Tunai (Cash)</div>
           <div className="mt-1 text-lg font-extrabold text-emerald-900">
             {formatRupiah(active.cashTotal)}
@@ -237,7 +237,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
           <div className="text-[11px] text-emerald-700">{active.cashCount} transaksi</div>
         </div>
 
-        <div className="rounded-2xl border border-teal-200 bg-teal-50/60 p-4 shadow-sm">
+        <div className="liquid-glass-card rounded-2xl !border-teal-200/80 !bg-teal-50/55 p-4">
           <div className="text-[11px] font-semibold text-teal-700">Penerimaan QRIS</div>
           <div className="mt-1 text-lg font-extrabold text-teal-900">
             {formatRupiah(active.qrisTotal)}
@@ -245,7 +245,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
           <div className="text-[11px] text-teal-700">{active.qrisCount} transaksi</div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div className="liquid-glass-card rounded-2xl p-4">
           <div className="text-[11px] font-semibold text-slate-500">Diskon / Void</div>
           <div className="mt-1 text-lg font-extrabold text-slate-800">
             {formatRupiah(active.totalDiscount)}
@@ -257,7 +257,7 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
       </div>
 
       {/* Detailed Table */}
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div className="liquid-glass-card overflow-hidden rounded-2xl">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
           <div className="flex items-center gap-2">
             <FileSpreadsheet className="h-4 w-4 text-emerald-600" />

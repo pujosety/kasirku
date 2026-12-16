@@ -50,8 +50,8 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-[65] flex items-center justify-center bg-black/50 p-4 no-print">
-      <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl">
+    <div className="fixed inset-0 z-[65] flex items-center justify-center bg-slate-900/35 p-4 backdrop-blur-md no-print">
+      <div className="glass-modal-enter w-full max-w-sm rounded-[26px] p-5 liquid-glass-modal">
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-2.5">
             <div

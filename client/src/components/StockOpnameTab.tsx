@@ -153,7 +153,7 @@ export const StockOpnameTab: React.FC<StockOpnameTabProps> = ({
       </div>
 
       {/* Controls */}
-      <div className="grid grid-cols-1 gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm md:grid-cols-12">
+      <div className="liquid-glass-card grid grid-cols-1 gap-3 rounded-2xl p-3.5 md:grid-cols-12">
         <div className="relative md:col-span-5">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
@@ -198,7 +198,7 @@ export const StockOpnameTab: React.FC<StockOpnameTabProps> = ({
       </div>
 
       {/* Opname Table (Mobile Cards + Desktop Table) */}
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div className="liquid-glass-card overflow-hidden rounded-2xl">
         <div className="divide-y divide-slate-100 md:hidden">
           {rows.map(({ product, variance, varianceValue }) => (
             <div key={product.id} className="space-y-2.5 p-3.5 text-xs">
@@ -386,7 +386,7 @@ export const StockOpnameTab: React.FC<StockOpnameTabProps> = ({
       </div>
 
       {/* History */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="liquid-glass-card rounded-2xl p-4">
         <div className="flex items-center gap-2">
           <History className="h-4 w-4 text-slate-600" />
           <h3 className="text-sm font-bold text-slate-900">
@@ -437,8 +437,8 @@ export const StockOpnameTab: React.FC<StockOpnameTabProps> = ({
       </div>
 
       {selectedSession && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3">
-          <div className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 p-3 backdrop-blur-md">
+          <div className="glass-modal-enter max-h-[85dvh] w-full max-w-2xl overflow-y-auto rounded-[26px] p-5 liquid-glass-modal">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
                 <h3 className="text-base font-bold text-slate-900">

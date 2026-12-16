@@ -6,12 +6,205 @@
   html,
   body {
     overflow-x: clip;
-    font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
-      Roboto, sans-serif;
+    background-color: #eef6f1;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter,
+      "Segoe UI", Roboto, sans-serif;
     -webkit-tap-highlight-color: transparent;
   }
 }
 
+/* Ambient frosted background canvas for authentic Apple Liquid Glass refraction */
+.kasirku-ambient-bg {
+  position: relative;
+  background-color: #edf5f0;
+  background-image:
+    radial-gradient(at 8% 6%, rgba(16, 185, 129, 0.19) 0px, transparent 48%),
+    radial-gradient(at 92% 10%, rgba(20, 184, 166, 0.16) 0px, transparent 44%),
+    radial-gradient(at 78% 82%, rgba(52, 211, 153, 0.14) 0px, transparent 46%),
+    radial-gradient(at 15% 88%, rgba(110, 231, 183, 0.14) 0px, transparent 42%);
+  background-attachment: fixed;
+}
+
+@layer components {
+  .liquid-glass {
+    background: linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.78),
+      rgba(242, 250, 245, 0.56)
+    );
+    -webkit-backdrop-filter: blur(24px) saturate(185%);
+    backdrop-filter: blur(24px) saturate(185%);
+    border: 1px solid rgba(255, 255, 255, 0.76);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.92),
+      inset 0 -1px 0 rgba(16, 185, 129, 0.08),
+      0 12px 32px -10px rgba(6, 78, 59, 0.12);
+  }
+
+  .liquid-glass-strong {
+    background: linear-gradient(
+      155deg,
+      rgba(255, 255, 255, 0.88),
+      rgba(245, 252, 248, 0.72)
+    );
+    -webkit-backdrop-filter: blur(30px) saturate(195%);
+    backdrop-filter: blur(30px) saturate(195%);
+    border: 1px solid rgba(255, 255, 255, 0.84);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.96),
+      inset 0 -1px 0 rgba(16, 185, 129, 0.08),
+      0 18px 42px -14px rgba(6, 78, 59, 0.15);
+  }
+
+  .liquid-glass-card {
+    background: linear-gradient(
+      150deg,
+      rgba(255, 255, 255, 0.80),
+      rgba(247, 252, 249, 0.60)
+    );
+    -webkit-backdrop-filter: blur(20px) saturate(175%);
+    backdrop-filter: blur(20px) saturate(175%);
+    border: 1px solid rgba(255, 255, 255, 0.78);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.92),
+      0 8px 24px -8px rgba(6, 78, 59, 0.10);
+    transition:
+      transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 220ms ease;
+  }
+
+  .liquid-glass-pill {
+    background: linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.74),
+      rgba(240, 249, 244, 0.52)
+    );
+    -webkit-backdrop-filter: blur(18px) saturate(180%);
+    backdrop-filter: blur(18px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.72);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.88),
+      0 4px 14px -4px rgba(6, 78, 59, 0.08);
+  }
+
+  .liquid-glass-modal {
+    background: linear-gradient(
+      160deg,
+      rgba(255, 255, 255, 0.93),
+      rgba(244, 251, 247, 0.85)
+    );
+    -webkit-backdrop-filter: blur(32px) saturate(195%);
+    backdrop-filter: blur(32px) saturate(195%);
+    border: 1px solid rgba(255, 255, 255, 0.88);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.98),
+      0 26px 60px -14px rgba(6, 78, 59, 0.24);
+  }
+
+  .liquid-glass-input {
+    background: rgba(255, 255, 255, 0.72);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.04);
+    transition:
+      border-color 180ms ease,
+      background-color 180ms ease,
+      box-shadow 180ms ease;
+  }
+
+  .liquid-glass-input:focus {
+    background: rgba(255, 255, 255, 0.95);
+    border-color: rgba(16, 185, 129, 0.7);
+    box-shadow:
+      0 0 0 3px rgba(16, 185, 129, 0.14),
+      inset 0 1px 1px rgba(255, 255, 255, 0.8);
+    outline: none;
+  }
+
+  .liquid-btn-primary {
+    background: linear-gradient(135deg, #059669 0%, #0d9488 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.35),
+      0 8px 20px -6px rgba(5, 150, 105, 0.45);
+    transition:
+      transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1),
+      filter 180ms ease;
+  }
+
+  .liquid-btn-primary:hover:not(:disabled) {
+    filter: brightness(1.04);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.42),
+      0 12px 24px -6px rgba(5, 150, 105, 0.52);
+  }
+
+  .liquid-btn-primary:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  .liquid-nav-active {
+    background: linear-gradient(
+      135deg,
+      rgba(16, 185, 129, 0.22),
+      rgba(20, 184, 166, 0.14)
+    );
+    border: 1px solid rgba(16, 185, 129, 0.32);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.82),
+      0 6px 16px -6px rgba(5, 150, 105, 0.24);
+  }
+}
+
+/* Smooth Apple Spring Enter Animations */
+@keyframes glassViewEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes glassModalEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes glassDrawerEnter {
+  from {
+    opacity: 0.3;
+    transform: translateY(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.glass-view-enter {
+  animation: glassViewEnter 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.glass-modal-enter {
+  animation: glassModalEnter 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.glass-drawer-enter {
+  animation: glassDrawerEnter 300ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+/* Scrollbar helpers */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
@@ -24,6 +217,14 @@
   display: none;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .glass-view-enter,
+  .glass-modal-enter,
+  .glass-drawer-enter {
+    animation: none !important;
+  }
+}
+
 @media print {
   .no-print {
     display: none !important;
@@ -31,8 +232,19 @@
   .print-only {
     display: block !important;
   }
-  body {
+  body,
+  .kasirku-ambient-bg {
     background: #fff !important;
+    background-image: none !important;
+  }
+  .liquid-glass,
+  .liquid-glass-strong,
+  .liquid-glass-card,
+  .liquid-glass-pill {
+    background: #fff !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
   }
   body.printing-receipt #root {
     display: none !important;

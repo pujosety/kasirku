@@ -32,10 +32,10 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   };
 
   return (
-    <div className="flex min-h-[100dvh] items-center justify-center bg-gradient-to-br from-emerald-50 via-white to-teal-50 p-4">
-      <div className="w-full max-w-sm rounded-3xl border border-emerald-100 bg-white p-6 shadow-xl sm:p-7">
+    <div className="kasirku-ambient-bg flex min-h-[100dvh] items-center justify-center p-4">
+      <div className="glass-modal-enter w-full max-w-sm rounded-[28px] p-6 liquid-glass-strong sm:p-7">
         <div className="flex flex-col items-center text-center">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-md">
+          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-glass-sm">
             <Store className="h-7 w-7" />
           </div>
           <h1 className="mt-3 text-xl font-extrabold text-slate-900">
@@ -58,7 +58,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="Masukkan username..."
-                className="w-full rounded-xl border border-slate-300 py-2.5 pl-9 pr-3 text-sm font-semibold text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-100"
+                className="liquid-glass-input w-full rounded-2xl py-2.5 pl-9 pr-3 text-sm font-semibold text-slate-900"
               />
             </div>
           </div>
@@ -74,7 +74,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Masukkan password..."
-                className="w-full rounded-xl border border-slate-300 py-2.5 pl-9 pr-10 text-sm font-semibold text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-100"
+                className="liquid-glass-input w-full rounded-2xl py-2.5 pl-9 pr-10 text-sm font-semibold text-slate-900"
               />
               <button
                 type="button"
@@ -95,7 +95,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
           <button
             type="submit"
             disabled={loading}
-            className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
+            className="liquid-btn-primary flex min-h-[46px] w-full items-center justify-center gap-2 rounded-2xl py-2.5 text-sm font-bold text-white disabled:opacity-50"
           >
             <LogIn className="h-4 w-4" />
             {loading ? 'Memeriksa...' : 'Masuk ke KasirKu'}

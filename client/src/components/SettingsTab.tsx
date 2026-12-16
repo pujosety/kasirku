@@ -182,7 +182,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
       {/* Store & QRIS Form */}
       <form
         onSubmit={handleSave}
-        className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-7"
+        className="liquid-glass-card space-y-4 rounded-2xl p-5 lg:col-span-7"
       >
         <h2 className="text-base font-bold text-slate-900">
           Identitas Toko & QRIS Merchant
@@ -307,7 +307,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
       {/* Right column: QRIS Tester, Sync & Backup */}
       <div className="space-y-4 lg:col-span-5">
         {/* Uji Preview QRIS Merchant */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="liquid-glass-card rounded-2xl p-5">
           <div className="flex items-center gap-2">
             <QrCode className="h-5 w-5 text-emerald-600" />
             <div>
@@ -343,7 +343,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
           )}
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="liquid-glass-card rounded-2xl p-5">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Cloud className="h-5 w-5 text-emerald-600" />
@@ -395,7 +395,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="liquid-glass-card rounded-2xl p-5">
           <div className="flex items-center gap-2">
             <KeyRound className="h-5 w-5 text-emerald-600" />
             <div>
@@ -470,7 +470,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
           </form>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="liquid-glass-card rounded-2xl p-5">
           <h3 className="text-sm font-bold text-slate-900">Backup & Restore Data</h3>
           <p className="mt-1 text-xs text-slate-500">
             Simpan seluruh menu, transaksi, stock opname, dan pengaturan ke file JSON.

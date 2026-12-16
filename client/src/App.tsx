@@ -713,6 +713,12 @@ export function App() {
                   pendingCount={pendingCount}
                   onSaveSettings={handleSaveSettings}
                   onSyncNow={() => handleSync(true)}
+                  onRefreshData={async () => {
+                    const res = await bootstrapData();
+                    setDb(res.db);
+                    setOnline(res.online);
+                    refreshSyncBadge();
+                  }}
                   onImportDatabase={handleImportDb}
                   onResetTransactions={handleResetTransactions}
                   onAuthUpdated={(session) => setAuthSession(session)}

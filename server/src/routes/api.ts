@@ -5,9 +5,22 @@ import {
   buildDailyReport,
   buildFinanceSummary,
   buildMonthlyReport,
+  computeTransactionTotals,
+  resolveCheckoutItems,
   toLocalDateKey,
 } from '../../../shared/reports';
 import { generateDynamicQris, parseQris } from '../../../shared/qris';
+import {
+  formatWaOrderReply,
+  formatWaOrderTemplate,
+  normalizeWaPhone,
+  parseWaOrderText,
+} from '../../../shared/waParser';
+import {
+  extractIncomingWebhook,
+  sendWhatsAppMessage,
+  transcribeVoiceNote,
+} from '../whatsapp';
 
 function wrapAsync(
   fn: (req: Request, res: Response, next: NextFunction) => Promise<void>
@@ -39,6 +52,237 @@ export function createApiRouter(store: AppStore) {
       const password = String(req.body?.password ?? '');
       const result = await store.login(username, password);
       res.json(result);
+    })
+  );
+
+  // Public WhatsApp Gateway Webhook (Meta Cloud API GET verification & POST incoming text/voice)
+  router.get(
+    '/wa/webhook',
+    wrapAsync(async (req, res) => {
+      await store.refreshFromRemote();
+      const cfg = store.getWaConfig();
+      const mode = String(req.query['hub.mode'] ?? '');
+      const verifyToken = String(req.query['hub.verify_token'] ?? '');
+      const challenge = String(req.query['hub.challenge'] ?? '');
+      if (mode === 'subscribe' && challenge) {
+        if (verifyToken && verifyToken === cfg.webhookSecret) {
+          res.status(200).send(challenge);
+          return;
+        }
+        res.status(403).send('Forbidden');
+        return;
+      }
+      res.json({ ok: true, service: 'kasirku-wa-webhook', enabled: cfg.enabled });
+    })
+  );
+
+  const handleWaOrderExecution = async (params: {
+    text: string;
+    sender: string;
+    replyTo: string;
+    isVoice: boolean;
+    commit: boolean;
+    sendReply: boolean;
+  }) => {
+    const cfg = store.getWaConfig();
+    const snap = store.getSnapshot();
+    const cleanText = params.text.trim();
+
+    // Quick help / template / menu commands
+    if (/^(?:menu|daftar\s*menu)$/i.test(cleanText)) {
+      const menuList = snap.products
+        .filter((p) => p.active)
+        .slice(0, 15)
+        .map(
+          (p) =>
+            `• ${p.name} — Rp ${p.price.toLocaleString('id-ID')} (Stok ${p.stock})`
+        )
+        .join('\n');
+      const replyText = `*📋 Daftar Menu ${snap.settings.storeName}*\n${menuList}\n\n*Contoh Format Order:*\n${formatWaOrderTemplate()}`;
+      if (params.sendReply && params.replyTo) {
+        await sendWhatsAppMessage(cfg, params.replyTo, replyText);
+      }
+      return { ok: true, command: 'menu', replyText, parsed: null, transaction: null };
+    }
+
+    if (/^(?:template|format|bantuan|help)$/i.test(cleanText)) {
+      const replyText = `Gunakan template berikut untuk membuat transaksi:\n\n${formatWaOrderTemplate()}`;
+      if (params.sendReply && params.replyTo) {
+        await sendWhatsAppMessage(cfg, params.replyTo, replyText);
+      }
+      return { ok: true, command: 'template', replyText, parsed: null, transaction: null };
+    }
+
+    const parsed = parseWaOrderText(
+      cleanText,
+      snap.products,
+      cfg.defaultPaymentMethod
+    );
+
+    if (!parsed.matched || parsed.items.length === 0) {
+      const suggestionText =
+        parsed.suggestions.length > 0
+          ? `\nMenu tersedia antara lain: ${parsed.suggestions.join(', ')}`
+          : '';
+      const replyText = `⚠️ ${parsed.reason || 'Format pesanan belum dikenali.'}${suggestionText}\n\nContoh format:\n${formatWaOrderTemplate()}`;
+
+      await store.appendWaLog({
+        direction: 'inbound',
+        kind: params.isVoice ? 'order_voice' : 'order_text',
+        sender: params.sender,
+        recipient: snap.settings.storeName,
+        rawText: cleanText,
+        ...(params.isVoice ? { transcript: cleanText } : {}),
+        status: 'ignored',
+        error: parsed.reason,
+      });
+
+      if (params.sendReply && params.replyTo) {
+        await sendWhatsAppMessage(cfg, params.replyTo, replyText);
+      }
+      return { ok: false, parsed, replyText, transaction: null };
+    }
+
+    if (!params.commit) {
+      return { ok: true, parsed, replyText: '', transaction: null };
+    }
+
+    const resolved = resolveCheckoutItems(
+      snap.products,
+      parsed.items,
+      snap.stockConfig.allowNegativeStock
+    );
+    const totals = computeTransactionTotals(resolved, 0, snap.settings.taxRate);
+
+    const tx = await store.createTransaction({
+      items: parsed.items,
+      paymentMethod: parsed.paymentMethod,
+      amountPaid: totals.total,
+      cashierName: params.isVoice ? 'Bot WA (Voice)' : 'Bot WA',
+      customerName: parsed.customerName,
+      note: parsed.note || `Order via WA (${params.sender})`,
+    });
+
+    await store.appendWaLog({
+      direction: 'inbound',
+      kind: params.isVoice ? 'order_voice' : 'order_text',
+      sender: params.sender,
+      recipient: snap.settings.storeName,
+      rawText: cleanText,
+      ...(params.isVoice ? { transcript: cleanText } : {}),
+      invoiceNo: tx.invoiceNo,
+      status: 'processed',
+    });
+
+    const replyText = formatWaOrderReply(tx, snap.settings, tx.qrisPayload);
+    if (params.sendReply && params.replyTo) {
+      const sendRes = await sendWhatsAppMessage(cfg, params.replyTo, replyText);
+      await store.appendWaLog({
+        direction: 'outbound',
+        kind: 'reply',
+        sender: 'KasirKu Bot',
+        recipient: params.replyTo,
+        rawText: replyText,
+        invoiceNo: tx.invoiceNo,
+        status: sendRes.ok ? 'sent' : 'failed',
+        ...(sendRes.error ? { error: sendRes.error } : {}),
+      });
+    }
+
+    return { ok: true, parsed, replyText, transaction: tx };
+  };
+
+  router.post(
+    '/wa/webhook',
+    wrapAsync(async (req, res) => {
+      await store.refreshFromRemote();
+      const cfg = store.getWaConfig();
+      const providedSecret = String(
+        req.query.secret || req.headers['x-wa-secret'] || ''
+      ).trim();
+
+      if (!providedSecret || providedSecret !== cfg.webhookSecret) {
+        res.status(401).json({ error: 'Webhook secret tidak valid' });
+        return;
+      }
+
+      if (!cfg.enabled || !cfg.allowOrderFromWa) {
+        res.json({
+          ok: true,
+          ignored: true,
+          reason: 'Bot WA / pembuatan transaksi via WA sedang nonaktif',
+        });
+        return;
+      }
+
+      const incoming = extractIncomingWebhook(cfg.provider, req.body || {});
+      if (!incoming) {
+        res.json({ ok: true, ignored: true });
+        return;
+      }
+
+      const whitelist =
+        cfg.allowedOrderNumbers.length > 0
+          ? cfg.allowedOrderNumbers
+          : cfg.notifyNumbers;
+
+      if (!cfg.allowPublicOrder && !whitelist.includes(incoming.sender)) {
+        await store.appendWaLog({
+          direction: 'inbound',
+          kind: incoming.isVoiceNote ? 'order_voice' : 'order_text',
+          sender: incoming.sender,
+          recipient: store.getSnapshot().settings.storeName,
+          rawText: incoming.text || '[Voice Note]',
+          status: 'ignored',
+          error: 'Nomor pengirim tidak ada dalam whitelist',
+        });
+        res.status(403).json({
+          error: 'Nomor pengirim tidak diizinkan membuat transaksi',
+        });
+        return;
+      }
+
+      let orderText = incoming.text;
+      if (incoming.isVoiceNote && incoming.audio) {
+        try {
+          orderText = await transcribeVoiceNote(cfg, incoming.audio);
+        } catch (err) {
+          const errMsg =
+            err instanceof Error ? err.message : 'Gagal transkrip Voice Note';
+          await store.appendWaLog({
+            direction: 'inbound',
+            kind: 'order_voice',
+            sender: incoming.sender,
+            recipient: store.getSnapshot().settings.storeName,
+            rawText: '[Voice Note]',
+            status: 'failed',
+            error: errMsg,
+          });
+          if (incoming.replyTo) {
+            await sendWhatsAppMessage(
+              cfg,
+              incoming.replyTo,
+              `⚠️ Voice Note tidak dapat diproses: ${errMsg}`
+            );
+          }
+          res.status(400).json({ error: errMsg });
+          return;
+        }
+      }
+
+      const result = await handleWaOrderExecution({
+        text: orderText,
+        sender: incoming.sender,
+        replyTo: incoming.replyTo,
+        isVoice: incoming.isVoiceNote,
+        commit: true,
+        sendReply: true,
+      });
+
+      res.json({
+        ...result,
+        transcript: incoming.isVoiceNote ? orderText : undefined,
+      });
     })
   );
 
@@ -319,6 +563,98 @@ export function createApiRouter(store: AppStore) {
     wrapAsync(async (req, res) => {
       const updated = await store.updateSettings(req.body);
       res.json(updated);
+    })
+  );
+
+  // WhatsApp Bot Config, Logs, Test Notify & Order/Voice Simulator
+  router.get(
+    '/wa/config',
+    wrapAsync(async (_req, res) => {
+      await store.refreshFromRemote();
+      res.json(store.getWaConfig());
+    })
+  );
+
+  router.put(
+    '/wa/config',
+    wrapAsync(async (req, res) => {
+      const updated = await store.updateWaConfig(req.body || {});
+      res.json(updated);
+    })
+  );
+
+  router.get(
+    '/wa/logs',
+    wrapAsync(async (_req, res) => {
+      await store.refreshFromRemote();
+      res.json(store.getWaLogs());
+    })
+  );
+
+  router.post(
+    '/wa/test-notify',
+    wrapAsync(async (req, res) => {
+      await store.refreshFromRemote();
+      const cfg = store.getWaConfig();
+      const target = normalizeWaPhone(
+        String(req.body?.target || cfg.notifyNumbers[0] || '')
+      );
+      if (!target) {
+        res.status(400).json({ error: 'Masukkan minimal 1 nomor WA tujuan notifikasi' });
+        return;
+      }
+      const snap = store.getSnapshot();
+      const testMsg = `✅ *Tes Bot WA ${snap.settings.storeName}*\nBot siap mengirim notifikasi transaksi baru & menerima order template/voice note.`;
+      const result = await sendWhatsAppMessage(cfg, target, testMsg);
+      await store.appendWaLog({
+        direction: 'outbound',
+        kind: 'test',
+        sender: 'KasirKu Bot',
+        recipient: target,
+        rawText: testMsg,
+        status: result.ok ? 'sent' : 'failed',
+        ...(result.error ? { error: result.error } : {}),
+      });
+      if (!result.ok) {
+        res.status(400).json({ error: result.error || 'Gagal mengirim tes WhatsApp' });
+        return;
+      }
+      res.json({ ok: true, recipient: target });
+    })
+  );
+
+  router.post(
+    '/wa/simulate',
+    wrapAsync(async (req, res) => {
+      await store.refreshFromRemote();
+      const cfg = store.getWaConfig();
+      const commit = Boolean(req.body?.commit);
+      const audioBase64 = req.body?.audioBase64
+        ? String(req.body.audioBase64)
+        : undefined;
+      const mimeType = req.body?.mimeType
+        ? String(req.body.mimeType)
+        : 'audio/webm';
+      let text = String(req.body?.text ?? '').trim();
+      const isVoice = Boolean(audioBase64);
+
+      if (audioBase64) {
+        text = await transcribeVoiceNote(cfg, { base64: audioBase64, mimeType });
+      }
+
+      const result = await handleWaOrderExecution({
+        text,
+        sender: String(req.body?.sender || 'Simulator App'),
+        replyTo: '',
+        isVoice,
+        commit,
+        sendReply: false,
+      });
+
+      res.json({
+        ...result,
+        transcript: isVoice ? text : undefined,
+      });
     })
   );
 

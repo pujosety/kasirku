@@ -18,7 +18,14 @@ import {
   StockOpnameSession,
   StoreSettings,
   Transaction,
+  WaBotConfig,
+  WaMessageLog,
 } from '../../shared/types';
+import {
+  formatNewTxNotification,
+  normalizeWaPhone,
+} from '../../shared/waParser';
+import { sendWhatsAppMessage } from './whatsapp';
 import {
   AuthUserRecord,
   createDefaultAuthUser,
@@ -65,9 +72,12 @@ export class AppStore {
   private dataDir: string;
   private dbPath: string;
   private authPath: string;
+  private waPath: string;
   private db: AppDatabase;
   private authUser: AuthUserRecord;
   private authSecret: string;
+  private waConfig: WaBotConfig;
+  private waLogs: WaMessageLog[];
   private mysql: MysqlPersistence | null = null;
   private dbEngine: 'mysql' | 'file' = 'file';
   private mysqlError: string | undefined;
@@ -82,10 +92,66 @@ export class AppStore {
     }
     this.dbPath = path.join(this.dataDir, 'db.json');
     this.authPath = path.join(this.dataDir, 'auth.json');
+    this.waPath = path.join(this.dataDir, 'wa.json');
     this.db = this.loadFile();
     const loadedAuth = this.loadAuthFile();
     this.authUser = loadedAuth.authUser;
     this.authSecret = loadedAuth.authSecret;
+    const loadedWa = this.loadWaFile();
+    this.waConfig = loadedWa.waConfig;
+    this.waLogs = loadedWa.waLogs;
+  }
+
+  private createDefaultWaConfig(): WaBotConfig {
+    return {
+      enabled: false,
+      provider: 'generic',
+      apiUrl: '',
+      apiToken: '',
+      phoneNumberId: '',
+      callmebotApiKey: '',
+      webhookSecret: crypto.randomBytes(12).toString('hex'),
+      notifyOnNewTx: true,
+      notifyNumbers: [],
+      allowOrderFromWa: true,
+      allowedOrderNumbers: [],
+      allowPublicOrder: false,
+      defaultPaymentMethod: 'cash',
+      sttProvider: 'groq',
+      sttApiUrl: 'https://api.groq.com/openai/v1/audio/transcriptions',
+      sttApiKey: '',
+      sttModel: 'whisper-large-v3-turbo',
+      updatedAt: new Date().toISOString(),
+    };
+  }
+
+  private loadWaFile(): { waConfig: WaBotConfig; waLogs: WaMessageLog[] } {
+    if (fs.existsSync(this.waPath)) {
+      try {
+        const raw = JSON.parse(fs.readFileSync(this.waPath, 'utf8')) as {
+          waConfig?: Partial<WaBotConfig>;
+          waLogs?: WaMessageLog[];
+        };
+        return {
+          waConfig: { ...this.createDefaultWaConfig(), ...(raw.waConfig ?? {}) },
+          waLogs: Array.isArray(raw.waLogs) ? raw.waLogs : [],
+        };
+      } catch {
+        // fallback
+      }
+    }
+    const fresh = { waConfig: this.createDefaultWaConfig(), waLogs: [] };
+    this.saveWaFile(fresh.waConfig, fresh.waLogs);
+    return fresh;
+  }
+
+  private saveWaFile(
+    waConfig: WaBotConfig = this.waConfig,
+    waLogs: WaMessageLog[] = this.waLogs
+  ): void {
+    const tmp = `${this.waPath}.${process.pid}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify({ waConfig, waLogs }, null, 2), 'utf8');
+    fs.renameSync(tmp, this.waPath);
   }
 
   private loadAuthFile(): { authUser: AuthUserRecord; authSecret: string } {
@@ -234,6 +300,16 @@ export class AppStore {
         await client.saveKv('authUser', this.authUser);
         await client.saveKv('authSecret', this.authSecret);
       }
+      const remoteWaCfg = await client.getKv<Partial<WaBotConfig>>('waConfig');
+      const remoteWaLogs = await client.getKv<WaMessageLog[]>('waLogs');
+      if (remoteWaCfg) {
+        this.waConfig = { ...this.createDefaultWaConfig(), ...remoteWaCfg };
+      } else {
+        await client.saveKv('waConfig', this.waConfig);
+      }
+      if (Array.isArray(remoteWaLogs)) {
+        this.waLogs = remoteWaLogs.slice(0, 50);
+      }
       this.mysql = client;
       this.dbEngine = 'mysql';
       this.mysqlError = undefined;
@@ -254,8 +330,16 @@ export class AppStore {
     });
     const remoteUser = await this.mysql.getKv<AuthUserRecord>('authUser');
     const remoteSecret = await this.mysql.getKv<string>('authSecret');
+    const remoteWaCfg = await this.mysql.getKv<Partial<WaBotConfig>>('waConfig');
+    const remoteWaLogs = await this.mysql.getKv<WaMessageLog[]>('waLogs');
     if (remoteUser) this.authUser = remoteUser;
     if (remoteSecret) this.authSecret = remoteSecret;
+    if (remoteWaCfg) {
+      this.waConfig = { ...this.createDefaultWaConfig(), ...remoteWaCfg };
+    }
+    if (Array.isArray(remoteWaLogs)) {
+      this.waLogs = remoteWaLogs.slice(0, 50);
+    }
   }
 
   private getAuthProfile(): AuthProfile {
@@ -660,6 +744,16 @@ export class AppStore {
     this.db.transactions.unshift(tx);
     if (this.mysql) await this.mysql.upsertTransaction(tx);
     else this.saveFile();
+
+    // Non-blocking auto-notify WhatsApp subscribers when enabled
+    if (
+      this.waConfig.enabled &&
+      this.waConfig.notifyOnNewTx &&
+      this.waConfig.notifyNumbers.length > 0
+    ) {
+      void this.notifyNewTransactionSubscribers(tx);
+    }
+
     return tx;
   }
 
@@ -895,5 +989,87 @@ export class AppStore {
     if (this.mysql) await this.mysql.saveFullDatabase(this.db);
     else this.saveFile();
     return this.db;
+  }
+
+  getWaConfig(): WaBotConfig {
+    return this.waConfig;
+  }
+
+  getWaLogs(): WaMessageLog[] {
+    return this.waLogs;
+  }
+
+  async updateWaConfig(partial: Partial<WaBotConfig>): Promise<WaBotConfig> {
+    await this.refreshFromRemote();
+    const normalizeList = (list?: string[], fallback: string[] = []) =>
+      Array.isArray(list)
+        ? Array.from(new Set(list.map((s) => normalizeWaPhone(s)).filter(Boolean)))
+        : fallback;
+
+    this.waConfig = {
+      ...this.waConfig,
+      ...partial,
+      webhookSecret:
+        partial.webhookSecret?.trim() ||
+        this.waConfig.webhookSecret ||
+        crypto.randomBytes(12).toString('hex'),
+      notifyNumbers: normalizeList(
+        partial.notifyNumbers,
+        this.waConfig.notifyNumbers
+      ),
+      allowedOrderNumbers: normalizeList(
+        partial.allowedOrderNumbers,
+        this.waConfig.allowedOrderNumbers
+      ),
+      updatedAt: new Date().toISOString(),
+    };
+    if (this.mysql) await this.mysql.saveKv('waConfig', this.waConfig);
+    else this.saveWaFile();
+    return this.waConfig;
+  }
+
+  async appendWaLog(
+    entry: Omit<WaMessageLog, 'id' | 'createdAt'>
+  ): Promise<WaMessageLog> {
+    const log: WaMessageLog = {
+      id: `walog-${crypto.randomUUID().slice(0, 8)}`,
+      createdAt: new Date().toISOString(),
+      ...entry,
+    };
+    this.waLogs = [log, ...this.waLogs].slice(0, 50);
+    if (this.mysql) await this.mysql.saveKv('waLogs', this.waLogs);
+    else this.saveWaFile();
+    return log;
+  }
+
+  async notifyNewTransactionSubscribers(tx: Transaction): Promise<void> {
+    const cfg = this.waConfig;
+    if (!cfg.enabled || !cfg.notifyOnNewTx || cfg.notifyNumbers.length === 0) {
+      return;
+    }
+    const drawerBalance = computeDrawerBalance(this.db);
+    const lowStock = this.db.products.filter(
+      (p) => p.active && p.stock <= p.minStock
+    );
+    const msg = formatNewTxNotification(
+      tx,
+      this.db.settings,
+      drawerBalance,
+      lowStock
+    );
+
+    for (const phone of cfg.notifyNumbers) {
+      const res = await sendWhatsAppMessage(cfg, phone, msg);
+      await this.appendWaLog({
+        direction: 'outbound',
+        kind: 'notification',
+        sender: 'KasirKu Bot',
+        recipient: phone,
+        rawText: msg,
+        invoiceNo: tx.invoiceNo,
+        status: res.ok ? 'sent' : 'failed',
+        ...(res.error ? { error: res.error } : {}),
+      });
+    }
   }
 }

@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
+  Bot,
   Cloud,
   Download,
   ImagePlus,
@@ -8,6 +9,7 @@ import {
   RefreshCw,
   RotateCcw,
   Save,
+  Store,
   Upload,
 } from 'lucide-react';
 import { AppDatabase, AuthProfile, StoreSettings } from '@shared/types';
@@ -27,6 +29,7 @@ import {
 } from '../lib/storage';
 import { ConfirmDialog } from './ui/ConfirmDialog';
 import { useToast } from './ui/ToastContext';
+import { WaBotPanel } from './WaBotPanel';
 
 interface SettingsTabProps {
   db: AppDatabase;
@@ -35,6 +38,7 @@ interface SettingsTabProps {
   pendingCount: number;
   onSaveSettings: (partial: Partial<StoreSettings>) => Promise<void>;
   onSyncNow: () => Promise<void>;
+  onRefreshData: () => Promise<void>;
   onImportDatabase: (data: AppDatabase) => Promise<void>;
   onResetTransactions: () => Promise<void>;
   onAuthUpdated: (session: AuthSession) => void;
@@ -47,11 +51,13 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
   pendingCount,
   onSaveSettings,
   onSyncNow,
+  onRefreshData,
   onImportDatabase,
   onResetTransactions,
   onAuthUpdated,
 }) => {
   const { showToast } = useToast();
+  const [settingsSub, setSettingsSub] = useState<'store' | 'wabot'>('store');
   const [form, setForm] = useState<StoreSettings>({ ...db.settings });
   const [serverUrl, setServerUrl] = useState(getSavedServerUrl());
   const [saving, setSaving] = useState(false);
@@ -178,7 +184,38 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
   };
 
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+    <div className="space-y-4">
+      <div className="no-scrollbar flex w-full gap-1 overflow-x-auto rounded-2xl p-1 liquid-glass-pill sm:w-fit">
+        <button
+          type="button"
+          onClick={() => setSettingsSub('store')}
+          className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all duration-200 ease-apple ${
+            settingsSub === 'store'
+              ? 'liquid-btn-primary text-white'
+              : 'text-slate-600 hover:bg-white/60 hover:text-slate-900'
+          }`}
+        >
+          <Store className="h-3.5 w-3.5" />
+          Toko, QRIS & Akun
+        </button>
+        <button
+          type="button"
+          onClick={() => setSettingsSub('wabot')}
+          className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all duration-200 ease-apple ${
+            settingsSub === 'wabot'
+              ? 'liquid-btn-primary text-white'
+              : 'text-slate-600 hover:bg-white/60 hover:text-slate-900'
+          }`}
+        >
+          <Bot className="h-3.5 w-3.5" />
+          Bot WA & Voice Note
+        </button>
+      </div>
+
+      {settingsSub === 'wabot' ? (
+        <WaBotPanel onTransactionCreated={onRefreshData} />
+      ) : (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
       {/* Store & QRIS Form */}
       <form
         onSubmit={handleSave}
@@ -505,6 +542,8 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
           </button>
         </div>
       </div>
+        </div>
+      )}
 
       <ConfirmDialog
         open={confirmResetOpen}

@@ -1,0 +1,15 @@
+{
+  "name": "kasirku-wa-bridge",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Free self-hosted WhatsApp Baileys bridge for KasirKu (supports outgoing notifications, chat templates, and incoming voice notes)",
+  "scripts": {
+    "start": "node index.mjs"
+  },
+  "dependencies": {
+    "@whiskeysockets/baileys": "^6.7.9",
+    "pino": "^9.6.0",
+    "qrcode-terminal": "^0.12.0"
+  }
+}

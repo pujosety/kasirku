@@ -6,3 +6,5 @@ android/build/
 *.apk
 *.keystore
 .DS_Store
+wa-bridge/node_modules/
+wa-bridge/auth_info/

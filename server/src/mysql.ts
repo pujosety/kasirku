@@ -608,7 +608,7 @@ export class MysqlPersistence {
   }
 
   async saveKv(
-    key: 'settings' | 'stockConfig' | 'authUser' | 'authSecret',
+    key: 'settings' | 'stockConfig' | 'authUser' | 'authSecret' | 'waConfig' | 'waLogs',
     value: unknown
   ): Promise<void> {
     await this.pool.query(

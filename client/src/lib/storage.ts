@@ -15,6 +15,8 @@ import {
   StockOpnameSession,
   StoreSettings,
   Transaction,
+  WaBotConfig,
+  WaMessageLog,
 } from '@shared/types';
 import { DEMO_STATIC_QRIS, generateDynamicQris, parseQris } from '@shared/qris';
 import {
@@ -1098,4 +1100,56 @@ export async function saveSettingsLocalAndRemote(
     enqueueOp('UPDATE_SETTINGS', nextSettings as unknown as Record<string, unknown>);
     return { db: nextDb, synced: false };
   }
+}
+
+export async function fetchWaConfigRemote(): Promise<WaBotConfig> {
+  return apiFetch<WaBotConfig>('/api/wa/config');
+}
+
+export async function saveWaConfigRemote(
+  partial: Partial<WaBotConfig>
+): Promise<WaBotConfig> {
+  return apiFetch<WaBotConfig>('/api/wa/config', {
+    method: 'PUT',
+    body: JSON.stringify(partial),
+  });
+}
+
+export async function fetchWaLogsRemote(): Promise<WaMessageLog[]> {
+  return apiFetch<WaMessageLog[]>('/api/wa/logs');
+}
+
+export async function sendWaTestNotifyRemote(
+  target?: string
+): Promise<{ ok: boolean; recipient: string }> {
+  return apiFetch<{ ok: boolean; recipient: string }>('/api/wa/test-notify', {
+    method: 'POST',
+    body: JSON.stringify({ target }),
+  });
+}
+
+export async function simulateWaOrderRemote(input: {
+  text?: string;
+  audioBase64?: string;
+  mimeType?: string;
+  commit?: boolean;
+}): Promise<{
+  ok: boolean;
+  transcript?: string;
+  replyText?: string;
+  parsed?: {
+    matched: boolean;
+    matchedSummary: { name: string; qty: number; price: number }[];
+    unmatchedSegments: string[];
+    paymentMethod: PaymentMethod;
+    customerName?: string;
+    note?: string;
+    reason?: string;
+  } | null;
+  transaction?: Transaction | null;
+}> {
+  return apiFetch('/api/wa/simulate', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
 }

@@ -296,3 +296,42 @@ export interface AnalyticsSummary {
   categoryBreakdown: { category: string; revenue: number; qty: number }[];
   lowStockProducts: Product[];
 }
+
+export type WaGatewayProvider = 'generic' | 'whatsapp_cloud' | 'callmebot' | 'fonnte';
+
+export type WaSttProvider = 'groq' | 'openai' | 'custom';
+
+export interface WaBotConfig {
+  enabled: boolean;
+  provider: WaGatewayProvider;
+  apiUrl: string;
+  apiToken: string;
+  phoneNumberId: string;
+  callmebotApiKey: string;
+  webhookSecret: string;
+  notifyOnNewTx: boolean;
+  notifyNumbers: string[];
+  allowOrderFromWa: boolean;
+  allowedOrderNumbers: string[];
+  allowPublicOrder: boolean;
+  defaultPaymentMethod: PaymentMethod;
+  sttProvider: WaSttProvider;
+  sttApiUrl: string;
+  sttApiKey: string;
+  sttModel: string;
+  updatedAt: string;
+}
+
+export interface WaMessageLog {
+  id: string;
+  createdAt: string;
+  direction: 'inbound' | 'outbound';
+  kind: 'notification' | 'order_text' | 'order_voice' | 'reply' | 'test';
+  sender: string;
+  recipient: string;
+  rawText: string;
+  transcript?: string;
+  invoiceNo?: string;
+  status: 'sent' | 'processed' | 'ignored' | 'failed';
+  error?: string;
+}

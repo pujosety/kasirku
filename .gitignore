@@ -1,0 +1,8 @@
+node_modules/
+dist/
+dist-server/
+data/
+android/build/
+*.apk
+*.keystore
+.DS_Store

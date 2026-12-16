@@ -1,0 +1,567 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  BarChart3,
+  Boxes,
+  ClipboardCheck,
+  FileText,
+  RefreshCw,
+  Settings,
+  ShoppingCart,
+  Sliders,
+  Store,
+  Vault,
+  Wallet,
+  Wifi,
+  WifiOff,
+} from 'lucide-react';
+import {
+  AppDatabase,
+  CashMovementType,
+  CategoryItem,
+  CheckoutItemInput,
+  PaymentMethod,
+  Product,
+  StockConfig,
+  StoreSettings,
+} from '@shared/types';
+import { buildDailyReport, computeDrawerBalance } from '@shared/reports';
+import {
+  addCashMovementLocalAndRemote,
+  bootstrapData,
+  checkoutLocalAndRemote,
+  closeShiftLocalAndRemote,
+  createStockOpnameLocalAndRemote,
+  deleteCashMovementLocalAndRemote,
+  deleteCategoryLocalAndRemote,
+  deleteProductLocalAndRemote,
+  loadLocalDb,
+  loadSyncQueue,
+  resetDemoTransactionsLocalAndRemote,
+  resolveApiBase,
+  saveLocalDb,
+  saveSettingsLocalAndRemote,
+  syncWithServer,
+  updateStockConfigLocalAndRemote,
+  upsertCategoryLocalAndRemote,
+  upsertProductLocalAndRemote,
+  voidTransactionLocalAndRemote,
+} from './lib/storage';
+import {
+  formatRupiah,
+  getLocalTzOffsetMinutes,
+  getTodayInputValue,
+} from './lib/format';
+import { PosTab } from './components/PosTab';
+import { CatalogStockTab } from './components/CatalogStockTab';
+import { StockOpnameTab } from './components/StockOpnameTab';
+import { StockParamsTab } from './components/StockParamsTab';
+import { FinanceTab } from './components/FinanceTab';
+import { AnalyticsTab } from './components/AnalyticsTab';
+import { ReportsTab } from './components/ReportsTab';
+import { SettingsTab } from './components/SettingsTab';
+import { useToast } from './components/ui/ToastContext';
+
+type HubId = 'pos' | 'inventory' | 'reports' | 'settings';
+
+const NAV_HUBS: {
+  id: HubId;
+  label: string;
+  mobileLabel: string;
+  icon: React.ComponentType<{ className?: string }>;
+}[] = [
+  { id: 'pos', label: 'Kasir', mobileLabel: 'Kasir', icon: ShoppingCart },
+  { id: 'inventory', label: 'Produk & Stok', mobileLabel: 'Stok', icon: Boxes },
+  { id: 'reports', label: 'Laporan', mobileLabel: 'Laporan', icon: BarChart3 },
+  { id: 'settings', label: 'Pengaturan', mobileLabel: 'Atur', icon: Settings },
+];
+
+export function App() {
+  const { showToast } = useToast();
+  const [activeHub, setActiveHub] = useState<HubId>('pos');
+  const [inventorySub, setInventorySub] = useState<'catalog' | 'opname' | 'params'>('catalog');
+  const [reportsSub, setReportsSub] = useState<'finance' | 'analytics' | 'sales'>('finance');
+
+  const [db, setDb] = useState<AppDatabase>(() => loadLocalDb());
+  const [online, setOnline] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+  const [pendingCount, setPendingCount] = useState(() => loadSyncQueue().length);
+
+  const refreshSyncBadge = () => {
+    setPendingCount(loadSyncQueue().length);
+  };
+
+  const handleSync = useCallback(
+    async (notify = false) => {
+      setSyncing(true);
+      try {
+        const res = await syncWithServer();
+        setDb(res.db);
+        setOnline(res.online);
+        refreshSyncBadge();
+        if (notify) {
+          showToast(
+            res.online
+              ? 'Tersinkron dengan server'
+              : 'Server tidak terjangkau (Mode Offline)',
+            res.online ? 'success' : 'warning'
+          );
+        }
+      } finally {
+        setSyncing(false);
+      }
+    },
+    [showToast]
+  );
+
+  useEffect(() => {
+    bootstrapData().then((res) => {
+      setDb(res.db);
+      setOnline(res.online);
+      refreshSyncBadge();
+    });
+
+    const timer = setInterval(() => {
+      if (resolveApiBase() !== null && !document.hidden) {
+        bootstrapData().then((res) => {
+          setDb(res.db);
+          setOnline(res.online);
+          refreshSyncBadge();
+        });
+      }
+    }, 5000);
+
+    return () => clearInterval(timer);
+  }, []);
+
+  const todaySales = useMemo(() => {
+    const today = getTodayInputValue();
+    return buildDailyReport(db, today, getLocalTzOffsetMinutes()).netSales;
+  }, [db]);
+
+  const drawerBalance = useMemo(() => computeDrawerBalance(db), [db]);
+
+  const lowStockAlertCount = useMemo(
+    () => db.products.filter((p) => p.active && p.stock <= p.minStock).length,
+    [db.products]
+  );
+
+  const handleSaveCategory = async (
+    cat: Partial<CategoryItem> & { name: string }
+  ) => {
+    const res = await upsertCategoryLocalAndRemote(db, cat);
+    setDb(res.db);
+    setOnline(res.synced);
+    refreshSyncBadge();
+  };
+
+  const handleDeleteCategory = async (id: string) => {
+    const res = await deleteCategoryLocalAndRemote(db, id);
+    setDb(res.db);
+    setOnline(res.synced);
+    refreshSyncBadge();
+  };
+
+  const handleUpdateStockConfig = async (partial: Partial<StockConfig>) => {
+    const res = await updateStockConfigLocalAndRemote(db, partial);
+    setDb(res.db);
+    setOnline(res.synced);
+    refreshSyncBadge();
+  };
+
+  const handleSaveProduct = async (
+    product: Partial<Product> & {
+      name: string;
+      price: number;
+      stockReason?: 'restock' | 'manual';
+    }
+  ) => {
+    const res = await upsertProductLocalAndRemote(db, product);
+    setDb(res.db);
+    setOnline(res.synced);
+    refreshSyncBadge();
+  };
+
+  const handleDeleteProduct = async (id: string) => {
+    const res = await deleteProductLocalAndRemote(db, id);
+    setDb(res.db);
+    setOnline(res.synced);
+    refreshSyncBadge();
+  };
+
+  const handleCheckout = async (input: {
+    items: CheckoutItemInput[];
+    discount: number;
+    taxRate: number;
+    paymentMethod: PaymentMethod;
+    amountPaid: number;
+    customerName?: string;
+    note?: string;
+    qrisPayload?: string;
+  }) => {
+    const res = await checkoutLocalAndRemote(db, input);
+    setDb(res.db);
+    setOnline(res.synced);
+    refreshSyncBadge();
+    return res.transaction;
+  };
+
+  const handleVoidTx = async (txId: string, reason?: string) => {
+    const res = await voidTransactionLocalAndRemote(db, txId, reason);
+    setDb(res.db);
+    setOnline(res.synced);
+    refreshSyncBadge();
+  };
+
+  const handleSubmitOpname = async (input: {
+    officerName: string;
+    note?: string;
+    counts: { productId: string; physicalStock: number }[];
+  }) => {
+    const res = await createStockOpnameLocalAndRemote(db, input);
+    setDb(res.db);
+    setOnline(res.synced);
+    refreshSyncBadge();
+    return res.session;
+  };
+
+  const handleAddCashMovement = async (input: {
+    type: CashMovementType;
+    amount: number;
+    description: string;
+  }) => {
+    const res = await addCashMovementLocalAndRemote(db, input);
+    setDb(res.db);
+    setOnline(res.synced);
+    refreshSyncBadge();
+  };
+
+  const handleDeleteCashMovement = async (id: string) => {
+    const res = await deleteCashMovementLocalAndRemote(db, id);
+    setDb(res.db);
+    setOnline(res.synced);
+    refreshSyncBadge();
+  };
+
+  const handleCloseShift = async (input: {
+    physicalCash: number;
+    note?: string;
+  }) => {
+    const res = await closeShiftLocalAndRemote(db, input);
+    setDb(res.db);
+    setOnline(res.synced);
+    refreshSyncBadge();
+  };
+
+  const handleResetTransactions = async () => {
+    const res = await resetDemoTransactionsLocalAndRemote(db);
+    setDb(res.db);
+    setOnline(res.synced);
+    refreshSyncBadge();
+  };
+
+  const handleSaveSettings = async (partial: Partial<StoreSettings>) => {
+    const res = await saveSettingsLocalAndRemote(db, partial);
+    setDb(res.db);
+    setOnline(res.synced);
+    refreshSyncBadge();
+  };
+
+  const handleImportDb = async (data: AppDatabase) => {
+    saveLocalDb(data);
+    setDb(data);
+  };
+
+  const jumpToFinance = () => {
+    setActiveHub('reports');
+    setReportsSub('finance');
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50 pb-28 md:pb-8">
+      {/* Top Navbar (Desktop full nav + Mobile compact header) */}
+      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur no-print">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2.5 sm:px-6">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm">
+              <Store className="h-5 w-5" />
+            </div>
+            <div>
+              <h1 className="text-sm font-extrabold leading-tight text-slate-900 sm:text-base">
+                {db.settings.storeName || 'KasirKu'}
+              </h1>
+              <div className="flex flex-wrap items-center gap-x-2 text-[11px] font-medium">
+                <span className="text-emerald-700">
+                  Omzet: <strong>{formatRupiah(todaySales)}</strong>
+                </span>
+                <button
+                  type="button"
+                  onClick={jumpToFinance}
+                  className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800 hover:bg-emerald-100"
+                  title="Lihat rincian Laci Tunai & Keuangan"
+                >
+                  <Vault className="h-3 w-3 text-emerald-600" />
+                  Laci: {formatRupiah(drawerBalance)}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Desktop / Tablet Top Navbar */}
+          <nav className="hidden items-center gap-1 md:flex">
+            {NAV_HUBS.map((hub) => {
+              const Icon = hub.icon;
+              const active = activeHub === hub.id;
+              return (
+                <button
+                  key={hub.id}
+                  type="button"
+                  onClick={() => setActiveHub(hub.id)}
+                  className={`relative inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+                    active
+                      ? 'bg-emerald-600 text-white shadow-sm'
+                      : 'text-slate-600 hover:bg-slate-100'
+                  }`}
+                >
+                  <Icon className="h-4 w-4" />
+                  {hub.label}
+                  {hub.id === 'inventory' && lowStockAlertCount > 0 && (
+                    <span
+                      className={`rounded-full px-1.5 py-0.5 text-[10px] font-extrabold ${
+                        active
+                          ? 'bg-white text-emerald-700'
+                          : 'bg-amber-100 text-amber-800'
+                      }`}
+                    >
+                      {lowStockAlertCount}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* Sync Status */}
+          <button
+            type="button"
+            onClick={() => handleSync(true)}
+            title="Klik untuk sinkronisasi ke server"
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold transition ${
+              online
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                : 'border-amber-200 bg-amber-50 text-amber-800'
+            }`}
+          >
+            {syncing ? (
+              <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+            ) : online ? (
+              <Wifi className="h-3.5 w-3.5" />
+            ) : (
+              <WifiOff className="h-3.5 w-3.5" />
+            )}
+            <span className="hidden sm:inline">
+              {online
+                ? 'Online'
+                : pendingCount > 0
+                ? `Offline (${pendingCount})`
+                : 'Offline'}
+            </span>
+          </button>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="mx-auto max-w-7xl px-3 py-4 sm:px-6">
+        {activeHub === 'pos' && (
+          <PosTab
+            products={db.products}
+            settings={db.settings}
+            allowNegativeStock={db.stockConfig.allowNegativeStock}
+            onCheckout={handleCheckout}
+            onGoToSettings={() => setActiveHub('settings')}
+          />
+        )}
+
+        {activeHub === 'inventory' && (
+          <div className="space-y-4">
+            <div className="flex gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-white p-1 shadow-sm w-fit max-w-full">
+              <button
+                type="button"
+                onClick={() => setInventorySub('catalog')}
+                className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                  inventorySub === 'catalog'
+                    ? 'bg-emerald-600 text-white shadow-sm'
+                    : 'text-slate-600 hover:bg-slate-50'
+                }`}
+              >
+                <Boxes className="h-3.5 w-3.5" />
+                Stok Real-Time
+              </button>
+              <button
+                type="button"
+                onClick={() => setInventorySub('opname')}
+                className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                  inventorySub === 'opname'
+                    ? 'bg-emerald-600 text-white shadow-sm'
+                    : 'text-slate-600 hover:bg-slate-50'
+                }`}
+              >
+                <ClipboardCheck className="h-3.5 w-3.5" />
+                Stock Opname
+              </button>
+              <button
+                type="button"
+                onClick={() => setInventorySub('params')}
+                className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                  inventorySub === 'params'
+                    ? 'bg-emerald-600 text-white shadow-sm'
+                    : 'text-slate-600 hover:bg-slate-50'
+                }`}
+              >
+                <Sliders className="h-3.5 w-3.5" />
+                Kategori & Parameter
+              </button>
+            </div>
+
+            {inventorySub === 'catalog' && (
+              <CatalogStockTab
+                products={db.products}
+                categories={db.categories}
+                stockConfig={db.stockConfig}
+                stockMovements={db.stockMovements}
+                online={online}
+                onRefreshStock={() => handleSync(true)}
+                onSaveProduct={handleSaveProduct}
+                onDeleteProduct={handleDeleteProduct}
+                onSaveCategory={handleSaveCategory}
+              />
+            )}
+            {inventorySub === 'opname' && (
+              <StockOpnameTab
+                products={db.products}
+                sessions={db.stockOpnames}
+                defaultOfficer={db.settings.cashierName}
+                onSubmitOpname={handleSubmitOpname}
+              />
+            )}
+            {inventorySub === 'params' && (
+              <StockParamsTab
+                categories={db.categories}
+                products={db.products}
+                stockConfig={db.stockConfig}
+                onSaveCategory={handleSaveCategory}
+                onDeleteCategory={handleDeleteCategory}
+                onUpdateStockConfig={handleUpdateStockConfig}
+              />
+            )}
+          </div>
+        )}
+
+        {activeHub === 'reports' && (
+          <div className="space-y-4">
+            <div className="flex gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-white p-1 shadow-sm w-fit max-w-full no-print">
+              <button
+                type="button"
+                onClick={() => setReportsSub('finance')}
+                className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                  reportsSub === 'finance'
+                    ? 'bg-emerald-600 text-white shadow-sm'
+                    : 'text-slate-600 hover:bg-slate-50'
+                }`}
+              >
+                <Wallet className="h-3.5 w-3.5" />
+                Keuangan & Laci Kasir
+              </button>
+              <button
+                type="button"
+                onClick={() => setReportsSub('analytics')}
+                className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                  reportsSub === 'analytics'
+                    ? 'bg-emerald-600 text-white shadow-sm'
+                    : 'text-slate-600 hover:bg-slate-50'
+                }`}
+              >
+                <BarChart3 className="h-3.5 w-3.5" />
+                Statistik & Terlaris
+              </button>
+              <button
+                type="button"
+                onClick={() => setReportsSub('sales')}
+                className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                  reportsSub === 'sales'
+                    ? 'bg-emerald-600 text-white shadow-sm'
+                    : 'text-slate-600 hover:bg-slate-50'
+                }`}
+              >
+                <FileText className="h-3.5 w-3.5" />
+                Laporan Penjualan
+              </button>
+            </div>
+
+            {reportsSub === 'finance' && (
+              <FinanceTab
+                db={db}
+                onAddCashMovement={handleAddCashMovement}
+                onDeleteCashMovement={handleDeleteCashMovement}
+                onCloseShift={handleCloseShift}
+              />
+            )}
+            {reportsSub === 'analytics' && <AnalyticsTab db={db} />}
+            {reportsSub === 'sales' && (
+              <ReportsTab db={db} onVoidTransaction={handleVoidTx} />
+            )}
+          </div>
+        )}
+
+        {activeHub === 'settings' && (
+          <SettingsTab
+            db={db}
+            online={online}
+            pendingCount={pendingCount}
+            onSaveSettings={handleSaveSettings}
+            onSyncNow={() => handleSync(true)}
+            onImportDatabase={handleImportDb}
+            onResetTransactions={handleResetTransactions}
+          />
+        )}
+      </main>
+
+      {/* Mobile App Fixed Bottom Navbar (< md) */}
+      <nav className="fixed bottom-0 left-0 right-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur md:hidden no-print">
+        <div className="mx-auto grid max-w-lg grid-cols-4 px-1 py-1">
+          {NAV_HUBS.map((hub) => {
+            const Icon = hub.icon;
+            const active = activeHub === hub.id;
+            return (
+              <button
+                key={hub.id}
+                type="button"
+                onClick={() => setActiveHub(hub.id)}
+                className={`relative flex min-h-[54px] flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-bold transition ${
+                  active
+                    ? 'text-emerald-700'
+                    : 'text-slate-500 active:bg-slate-100'
+                }`}
+              >
+                <div
+                  className={`flex h-7 w-12 items-center justify-center rounded-full transition ${
+                    active ? 'bg-emerald-100 text-emerald-700' : ''
+                  }`}
+                >
+                  <Icon className="h-4 w-4" />
+                </div>
+                <span>{hub.mobileLabel}</span>
+                {hub.id === 'inventory' && lowStockAlertCount > 0 && (
+                  <span className="absolute right-3 top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-amber-500 px-1 text-[9px] font-extrabold text-white">
+                    {lowStockAlertCount}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+    </div>
+  );
+}
+
+export default App;

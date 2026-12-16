@@ -1,0 +1,7 @@
+kind: wasmer.io/App.v0
+name: kasirku
+owner: pujosety
+package: .
+env:
+  NODE_ENV: production
+  DATA_DIR: /tmp/kasirku-data

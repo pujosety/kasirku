@@ -27,6 +27,7 @@ import {
   createSeedProducts,
   resolveCheckoutItems,
 } from '../../shared/reports';
+import { getMysqlConfigFromEnv, MysqlPersistence } from './mysql';
 
 export interface CreateTransactionInput {
   id?: string;
@@ -55,6 +56,9 @@ export class AppStore {
   private dataDir: string;
   private dbPath: string;
   private db: AppDatabase;
+  private mysql: MysqlPersistence | null = null;
+  private dbEngine: 'mysql' | 'file' = 'file';
+  private mysqlError: string | undefined;
 
   constructor(dataDir?: string) {
     this.dataDir =
@@ -65,7 +69,7 @@ export class AppStore {
       fs.mkdirSync(this.dataDir, { recursive: true });
     }
     this.dbPath = path.join(this.dataDir, 'db.json');
-    this.db = this.load();
+    this.db = this.loadFile();
   }
 
   private defaultSettings(): StoreSettings {
@@ -81,7 +85,21 @@ export class AppStore {
     };
   }
 
-  private load(): AppDatabase {
+  private createFreshDatabase(): AppDatabase {
+    return {
+      products: createSeedProducts(),
+      transactions: [],
+      stockOpnames: [],
+      categories: createDefaultCategories(),
+      stockConfig: createDefaultStockConfig(),
+      cashMovements: [],
+      shiftCloses: [],
+      stockMovements: [],
+      settings: this.defaultSettings(),
+    };
+  }
+
+  private loadFile(): AppDatabase {
     if (fs.existsSync(this.dbPath)) {
       try {
         const raw = fs.readFileSync(this.dbPath, 'utf8');
@@ -109,34 +127,77 @@ export class AppStore {
         // Fallback to fresh seed if corrupted
       }
     }
-    const fresh: AppDatabase = {
-      products: createSeedProducts(),
-      transactions: [],
-      stockOpnames: [],
-      categories: createDefaultCategories(),
-      stockConfig: createDefaultStockConfig(),
-      cashMovements: [],
-      shiftCloses: [],
-      stockMovements: [],
-      settings: this.defaultSettings(),
-    };
-    this.save(fresh);
+    const fresh = this.createFreshDatabase();
+    this.saveFile(fresh);
     return fresh;
   }
 
-  private save(nextDb: AppDatabase = this.db): void {
+  private saveFile(nextDb: AppDatabase = this.db): void {
     const tmpPath = `${this.dbPath}.${process.pid}.tmp`;
     fs.writeFileSync(tmpPath, JSON.stringify(nextDb, null, 2), 'utf8');
     fs.renameSync(tmpPath, this.dbPath);
   }
 
-  private recordStockMovement(
+  async init(): Promise<void> {
+    const cfg = getMysqlConfigFromEnv();
+    if (!cfg) {
+      this.dbEngine = 'file';
+      return;
+    }
+
+    try {
+      const client = new MysqlPersistence(cfg);
+      await client.initSchema();
+      const hasData = await client.hasAnyData();
+      if (!hasData) {
+        const fresh = this.createFreshDatabase();
+        await client.saveFullDatabase(fresh);
+        this.db = fresh;
+      } else {
+        this.db = await client.loadDatabase({
+          settings: this.defaultSettings(),
+          stockConfig: createDefaultStockConfig(),
+          categories: createDefaultCategories(),
+        });
+      }
+      this.mysql = client;
+      this.dbEngine = 'mysql';
+      this.mysqlError = undefined;
+    } catch (err) {
+      this.mysqlError = err instanceof Error ? err.message : 'MySQL connection error';
+      console.error('MySQL init failed, falling back to file store:', this.mysqlError);
+      this.mysql = null;
+      this.dbEngine = 'file';
+    }
+  }
+
+  async refreshFromRemote(): Promise<void> {
+    if (!this.mysql) return;
+    this.db = await this.mysql.loadDatabase({
+      settings: this.defaultSettings(),
+      stockConfig: createDefaultStockConfig(),
+      categories: createDefaultCategories(),
+    });
+  }
+
+  getDbStatus(): { engine: 'mysql' | 'file'; error?: string } {
+    return { engine: this.dbEngine, error: this.mysqlError };
+  }
+
+  async close(): Promise<void> {
+    if (this.mysql) {
+      await this.mysql.close();
+      this.mysql = null;
+    }
+  }
+
+  private async recordStockMovement(
     product: Product,
     type: StockMovementType,
     beforeStock: number,
     afterStock: number,
     reference: string
-  ) {
+  ): Promise<void> {
     const delta = afterStock - beforeStock;
     if (delta === 0) return;
     const entry: StockMovement = {
@@ -155,13 +216,19 @@ export class AppStore {
     if (this.db.stockMovements.length > 500) {
       this.db.stockMovements.length = 500;
     }
+    if (this.mysql) {
+      await this.mysql.insertStockMovement(entry);
+    }
   }
 
   getSnapshot(): AppDatabase {
     return this.db;
   }
 
-  upsertCategory(input: Partial<CategoryItem> & { name: string }): CategoryItem {
+  async upsertCategory(
+    input: Partial<CategoryItem> & { name: string }
+  ): Promise<CategoryItem> {
+    await this.refreshFromRemote();
     const cleanName = input.name.trim();
     if (!cleanName) {
       throw new Error('Nama kategori wajib diisi');
@@ -181,8 +248,12 @@ export class AppStore {
           for (const p of this.db.products) {
             if (p.category === oldName) p.category = cleanName;
           }
+          if (this.mysql) {
+            await this.mysql.renameProductsCategory(oldName, cleanName);
+          }
         }
-        this.save();
+        if (this.mysql) await this.mysql.upsertCategory(updated);
+        else this.saveFile();
         return updated;
       }
     }
@@ -198,19 +269,23 @@ export class AppStore {
       color,
     };
     this.db.categories.push(created);
-    this.save();
+    if (this.mysql) await this.mysql.upsertCategory(created);
+    else this.saveFile();
     return created;
   }
 
-  deleteCategory(id: string): boolean {
+  async deleteCategory(id: string): Promise<boolean> {
+    await this.refreshFromRemote();
     const idx = this.db.categories.findIndex((c) => c.id === id);
     if (idx < 0) return false;
     this.db.categories.splice(idx, 1);
-    this.save();
+    if (this.mysql) await this.mysql.deleteCategory(id);
+    else this.saveFile();
     return true;
   }
 
-  updateStockConfig(partial: Partial<StockConfig>): StockConfig {
+  async updateStockConfig(partial: Partial<StockConfig>): Promise<StockConfig> {
+    await this.refreshFromRemote();
     const nextUnits = Array.isArray(partial.units)
       ? partial.units.map((u) => u.trim()).filter(Boolean)
       : this.db.stockConfig.units;
@@ -235,14 +310,20 @@ export class AppStore {
         partial.allowNegativeStock ?? this.db.stockConfig.allowNegativeStock
       ),
     };
-    this.save();
+    if (this.mysql) await this.mysql.saveKv('stockConfig', this.db.stockConfig);
+    else this.saveFile();
     return this.db.stockConfig;
   }
 
-  upsertProduct(
-    input: Partial<Product> & { name: string; price: number; stockReason?: 'restock' | 'manual' },
+  async upsertProduct(
+    input: Partial<Product> & {
+      name: string;
+      price: number;
+      stockReason?: 'restock' | 'manual';
+    },
     id?: string
-  ): Product {
+  ): Promise<Product> {
+    await this.refreshFromRemote();
     const now = new Date().toISOString();
     const targetId = id || input.id;
     const existingIdx = targetId
@@ -256,11 +337,13 @@ export class AppStore {
         (c) => c.name.toLowerCase() === categoryName.toLowerCase()
       )
     ) {
-      this.db.categories.push({
+      const newCat: CategoryItem = {
         id: `cat-${crypto.randomUUID().slice(0, 6)}`,
         name: categoryName,
         color: 'emerald',
-      });
+      };
+      this.db.categories.push(newCat);
+      if (this.mysql) await this.mysql.upsertCategory(newCat);
     }
 
     if (existingIdx >= 0) {
@@ -284,7 +367,7 @@ export class AppStore {
       if (updated.stock !== beforeStock) {
         const type: StockMovementType =
           input.stockReason || (updated.stock > beforeStock ? 'restock' : 'manual');
-        this.recordStockMovement(
+        await this.recordStockMovement(
           updated,
           type,
           beforeStock,
@@ -292,7 +375,8 @@ export class AppStore {
           type === 'restock' ? 'Restock Masuk' : 'Penyesuaian Manual'
         );
       }
-      this.save();
+      if (this.mysql) await this.mysql.upsertProduct(updated);
+      else this.saveFile();
       return updated;
     }
 
@@ -316,21 +400,25 @@ export class AppStore {
     };
     this.db.products.unshift(created);
     if (initStock > 0) {
-      this.recordStockMovement(created, 'restock', 0, initStock, 'Stok Awal Menu Baru');
+      await this.recordStockMovement(created, 'restock', 0, initStock, 'Stok Awal Menu Baru');
     }
-    this.save();
+    if (this.mysql) await this.mysql.upsertProduct(created);
+    else this.saveFile();
     return created;
   }
 
-  deleteProduct(id: string): boolean {
+  async deleteProduct(id: string): Promise<boolean> {
+    await this.refreshFromRemote();
     const idx = this.db.products.findIndex((p) => p.id === id);
     if (idx < 0) return false;
     this.db.products.splice(idx, 1);
-    this.save();
+    if (this.mysql) await this.mysql.deleteProduct(id);
+    else this.saveFile();
     return true;
   }
 
-  createTransaction(input: CreateTransactionInput): Transaction {
+  async createTransaction(input: CreateTransactionInput): Promise<Transaction> {
+    await this.refreshFromRemote();
     if (!input.items || input.items.length === 0) {
       throw new Error('Keranjang belanja masih kosong');
     }
@@ -378,13 +466,13 @@ export class AppStore {
       }
     }
 
-    // Deduct stock & record movement
     for (const { product, qty, deductStock } of resolvedItems) {
       if (deductStock) {
         const before = product.stock;
         product.stock -= qty;
         product.updatedAt = now;
-        this.recordStockMovement(product, 'sale', before, product.stock, invoiceNo);
+        await this.recordStockMovement(product, 'sale', before, product.stock, invoiceNo);
+        if (this.mysql) await this.mysql.upsertProduct(product);
       }
     }
 
@@ -410,11 +498,13 @@ export class AppStore {
     };
 
     this.db.transactions.unshift(tx);
-    this.save();
+    if (this.mysql) await this.mysql.upsertTransaction(tx);
+    else this.saveFile();
     return tx;
   }
 
-  voidTransaction(id: string, reason = 'Dibatalkan kasir'): Transaction {
+  async voidTransaction(id: string, reason = 'Dibatalkan kasir'): Promise<Transaction> {
+    await this.refreshFromRemote();
     const tx = this.db.transactions.find((t) => t.id === id);
     if (!tx) {
       throw new Error('Transaksi tidak ditemukan');
@@ -429,24 +519,27 @@ export class AppStore {
         const before = product.stock;
         product.stock += item.qty;
         product.updatedAt = new Date().toISOString();
-        this.recordStockMovement(
+        await this.recordStockMovement(
           product,
           'void',
           before,
           product.stock,
           `VOID ${tx.invoiceNo}`
         );
+        if (this.mysql) await this.mysql.upsertProduct(product);
       }
     }
 
     tx.status = 'voided';
     tx.voidedAt = new Date().toISOString();
     tx.voidReason = reason;
-    this.save();
+    if (this.mysql) await this.mysql.upsertTransaction(tx);
+    else this.saveFile();
     return tx;
   }
 
-  createStockOpname(input: CreateStockOpnameInput): StockOpnameSession {
+  async createStockOpname(input: CreateStockOpnameInput): Promise<StockOpnameSession> {
+    await this.refreshFromRemote();
     if (!input.counts || input.counts.length === 0) {
       throw new Error('Daftar penghitungan stok tidak boleh kosong');
     }
@@ -475,7 +568,7 @@ export class AppStore {
 
       if (variance !== 0) {
         discrepancyCount += 1;
-        this.recordStockMovement(product, 'opname', systemStock, physicalStock, code);
+        await this.recordStockMovement(product, 'opname', systemStock, physicalStock, code);
       }
       totalVarianceValue += varianceValue;
 
@@ -493,6 +586,9 @@ export class AppStore {
 
       product.stock = physicalStock;
       product.updatedAt = now;
+      if (this.mysql && variance !== 0) {
+        await this.mysql.upsertProduct(product);
+      }
     }
 
     const session: StockOpnameSession = {
@@ -508,18 +604,20 @@ export class AppStore {
     };
 
     this.db.stockOpnames.unshift(session);
-    this.save();
+    if (this.mysql) await this.mysql.insertStockOpname(session);
+    else this.saveFile();
     return session;
   }
 
-  addCashMovement(input: {
+  async addCashMovement(input: {
     id?: string;
     createdAt?: string;
     type: CashMovementType;
     amount: number;
     description: string;
     operatorName?: string;
-  }): CashMovement {
+  }): Promise<CashMovement> {
+    await this.refreshFromRemote();
     if (input.id) {
       const existing = this.db.cashMovements.find((m) => m.id === input.id);
       if (existing) return existing;
@@ -537,25 +635,29 @@ export class AppStore {
       operatorName: (input.operatorName || this.db.settings.cashierName || 'Kasir').trim(),
     };
     this.db.cashMovements.unshift(mv);
-    this.save();
+    if (this.mysql) await this.mysql.insertCashMovement(mv);
+    else this.saveFile();
     return mv;
   }
 
-  deleteCashMovement(id: string): boolean {
+  async deleteCashMovement(id: string): Promise<boolean> {
+    await this.refreshFromRemote();
     const idx = this.db.cashMovements.findIndex((m) => m.id === id);
     if (idx < 0) return false;
     this.db.cashMovements.splice(idx, 1);
-    this.save();
+    if (this.mysql) await this.mysql.deleteCashMovement(id);
+    else this.saveFile();
     return true;
   }
 
-  closeShift(input: {
+  async closeShift(input: {
     id?: string;
     createdAt?: string;
     physicalCash: number;
     operatorName?: string;
     note?: string;
-  }): ShiftCloseRecord {
+  }): Promise<ShiftCloseRecord> {
+    await this.refreshFromRemote();
     if (input.id) {
       const existing = this.db.shiftCloses.find((s) => s.id === input.id);
       if (existing) return existing;
@@ -572,21 +674,25 @@ export class AppStore {
       note: input.note?.trim() || undefined,
     };
     this.db.shiftCloses.unshift(record);
-    this.save();
+    if (this.mysql) await this.mysql.insertShiftClose(record);
+    else this.saveFile();
     return record;
   }
 
-  resetDemoTransactions(): AppDatabase {
+  async resetDemoTransactions(): Promise<AppDatabase> {
+    await this.refreshFromRemote();
     this.db.transactions = [];
     this.db.cashMovements = [];
     this.db.shiftCloses = [];
     this.db.stockMovements = [];
     this.db.stockOpnames = [];
-    this.save();
+    if (this.mysql) await this.mysql.resetTransactions();
+    else this.saveFile();
     return this.db;
   }
 
-  updateSettings(partial: Partial<StoreSettings>): StoreSettings {
+  async updateSettings(partial: Partial<StoreSettings>): Promise<StoreSettings> {
+    await this.refreshFromRemote();
     if (partial.staticQris !== undefined && partial.staticQris.trim() !== '') {
       const parsed = parseQris(partial.staticQris);
       if (!parsed.valid) {
@@ -600,11 +706,12 @@ export class AppStore {
       taxRate: Math.max(0, Math.min(100, Number(partial.taxRate ?? this.db.settings.taxRate))),
       updatedAt: new Date().toISOString(),
     };
-    this.save();
+    if (this.mysql) await this.mysql.saveKv('settings', this.db.settings);
+    else this.saveFile();
     return this.db.settings;
   }
 
-  importDatabase(data: AppDatabase): AppDatabase {
+  async importDatabase(data: AppDatabase): Promise<AppDatabase> {
     if (!Array.isArray(data.products) || !Array.isArray(data.transactions)) {
       throw new Error('Format file backup tidak valid');
     }
@@ -625,7 +732,8 @@ export class AppStore {
       stockMovements: Array.isArray(data.stockMovements) ? data.stockMovements : [],
       settings: { ...this.defaultSettings(), ...(data.settings ?? {}) },
     };
-    this.save();
+    if (this.mysql) await this.mysql.saveFullDatabase(this.db);
+    else this.saveFile();
     return this.db;
   }
 }

@@ -14,12 +14,14 @@ export interface ServerHandle {
   close: () => Promise<void>;
 }
 
-export function createAppServer(options?: {
+export async function createAppServer(options?: {
   port?: number;
   dataDir?: string;
 }): Promise<ServerHandle> {
   const requestedPort = options?.port ?? Number(process.env.PORT || 3000);
   const store = new AppStore(options?.dataDir);
+  await store.init();
+
   const app = express();
   const server = http.createServer(app);
 
@@ -51,7 +53,7 @@ export function createAppServer(options?: {
       err: Error,
       _req: express.Request,
       res: express.Response,
-      _next: express.NextFunction
+      _next: NextFunctionPlaceholder
     ) => {
       res.status(400).json({ error: err.message || 'Terjadi kesalahan pada server.' });
     }
@@ -69,15 +71,24 @@ export function createAppServer(options?: {
         port: actualPort,
         close: () =>
           new Promise<void>((resClose, rejClose) => {
-            server.close((err) => (err ? rejClose(err) : resClose()));
+            server.close(async (err) => {
+              await store.close();
+              if (err) rejClose(err);
+              else resClose();
+            });
           }),
       });
     });
   });
 }
 
+type NextFunctionPlaceholder = express.NextFunction;
+
 if (require.main === module) {
-  createAppServer().then(({ port }) => {
-    console.log(`Kasir POS Pro running on http://0.0.0.0:${port}`);
+  createAppServer().then(({ port, store }) => {
+    const status = store.getDbStatus();
+    console.log(
+      `KasirKu running on http://0.0.0.0:${port} (db: ${status.engine})`
+    );
   });
 }

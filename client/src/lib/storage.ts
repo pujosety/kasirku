@@ -28,6 +28,7 @@ import {
 const DB_KEY = 'kasir_pos_db_v1';
 const SERVER_URL_KEY = 'kasir_pos_server_url_v1';
 const QUEUE_KEY = 'kasir_pos_sync_queue_v1';
+const DEFAULT_WASMER_URL = 'https://kasirku.wasmer.app';
 
 export interface SyncOperation {
   id: string;
@@ -99,7 +100,7 @@ export function isPackagedAppOrigin(): boolean {
 export function getSavedServerUrl(): string {
   const saved = localStorage.getItem(SERVER_URL_KEY);
   if (saved !== null) return saved;
-  return '';
+  return isPackagedAppOrigin() ? DEFAULT_WASMER_URL : '';
 }
 
 export function setSavedServerUrl(url: string): string {

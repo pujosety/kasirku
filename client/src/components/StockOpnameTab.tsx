@@ -197,9 +197,88 @@ export const StockOpnameTab: React.FC<StockOpnameTabProps> = ({
         </div>
       </div>
 
-      {/* Opname Table */}
+      {/* Opname Table (Mobile Cards + Desktop Table) */}
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div className="overflow-x-auto">
+        <div className="divide-y divide-slate-100 md:hidden">
+          {rows.map(({ product, variance, varianceValue }) => (
+            <div key={product.id} className="space-y-2.5 p-3.5 text-xs">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                  <div className="truncate font-bold text-slate-900">{product.name}</div>
+                  <div className="truncate font-mono text-[10px] text-slate-400">
+                    {product.sku} • {product.category}
+                  </div>
+                </div>
+                <div className="shrink-0 text-right">
+                  <span
+                    className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                      variance === 0
+                        ? 'bg-slate-100 text-slate-500'
+                        : variance > 0
+                        ? 'bg-emerald-50 text-emerald-700'
+                        : 'bg-rose-50 text-rose-700'
+                    }`}
+                  >
+                    {variance > 0 ? `+${variance}` : variance}
+                  </span>
+                  <div
+                    className={`mt-0.5 text-[11px] font-bold ${
+                      varianceValue === 0
+                        ? 'text-slate-400'
+                        : varianceValue > 0
+                        ? 'text-emerald-700'
+                        : 'text-rose-600'
+                    }`}
+                  >
+                    {formatRupiah(varianceValue)}
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2">
+                <span className="text-[11px] text-slate-500">
+                  Sistem:{' '}
+                  <strong className="text-slate-800">
+                    {product.stock} {product.unit}
+                  </strong>
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => adjustPhysical(product, -1)}
+                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 active:scale-95"
+                  >
+                    <Minus className="h-3.5 w-3.5" />
+                  </button>
+                  <input
+                    type="number"
+                    min="0"
+                    value={
+                      physicalMap[product.id] !== undefined
+                        ? physicalMap[product.id]
+                        : String(product.stock)
+                    }
+                    onChange={(e) =>
+                      setPhysicalMap((prev) => ({
+                        ...prev,
+                        [product.id]: e.target.value,
+                      }))
+                    }
+                    className="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-center font-bold text-slate-900 focus:border-emerald-500 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => adjustPhysical(product, 1)}
+                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 active:scale-95"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="hidden overflow-x-auto md:block">
           <table className="w-full text-left text-xs">
             <thead className="border-b border-slate-200 bg-slate-50 text-slate-500">
               <tr>

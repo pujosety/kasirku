@@ -96,6 +96,14 @@ export class AppStore {
           authSecret?: string;
         };
         if (raw.authUser && raw.authSecret) {
+          if (
+            raw.authUser.username === 'admin' &&
+            raw.authUser.isDefaultPassword === true
+          ) {
+            const migrated = createDefaultAuthUser();
+            this.saveAuthFile(migrated, raw.authSecret);
+            return { authUser: migrated, authSecret: raw.authSecret };
+          }
           return { authUser: raw.authUser, authSecret: raw.authSecret };
         }
       } catch {
@@ -208,8 +216,17 @@ export class AppStore {
       const remoteUser = await client.getKv<AuthUserRecord>('authUser');
       const remoteSecret = await client.getKv<string>('authSecret');
       if (remoteUser && remoteSecret) {
-        this.authUser = remoteUser;
-        this.authSecret = remoteSecret;
+        if (
+          remoteUser.username === 'admin' &&
+          remoteUser.isDefaultPassword === true
+        ) {
+          this.authUser = createDefaultAuthUser();
+          this.authSecret = remoteSecret;
+          await client.saveKv('authUser', this.authUser);
+        } else {
+          this.authUser = remoteUser;
+          this.authSecret = remoteSecret;
+        }
       } else {
         this.authUser = remoteUser ?? createDefaultAuthUser();
         this.authSecret =
@@ -302,7 +319,7 @@ export class AppStore {
         throw new Error('Password / PIN baru minimal 4 karakter');
       }
       nextPasswordHash = hashPassword(input.newPassword);
-      nextIsDefault = input.newPassword === '123456';
+      nextIsDefault = false;
     }
 
     this.authUser = {

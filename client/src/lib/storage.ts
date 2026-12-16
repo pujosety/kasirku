@@ -173,12 +173,12 @@ export async function loginWithServerOrOffline(
     throw new Error('Username atau password salah');
   }
 
-  // Fresh offline APK before ever contacting server: default admin / 123456
-  if (cleanUser.toLowerCase() === 'admin' && password === '123456') {
+  // Fresh offline APK before ever contacting server
+  if (cleanUser.toLowerCase() === 'desft' && password === 'lal4l1li') {
     const user: AuthProfile = {
-      username: 'admin',
-      displayName: 'Admin KasirKu',
-      isDefaultPassword: true,
+      username: 'desft',
+      displayName: 'Desft Admin',
+      isDefaultPassword: false,
     };
     const session: AuthSession = { token: 'offline-session', user };
     saveAuthSession(session);

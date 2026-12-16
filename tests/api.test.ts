@@ -16,19 +16,26 @@ test('Full Auth, POS, Dynamic QRIS, Stock Opname, Reports & Finance API lifecycl
     const unauthRes = await fetch(`${baseUrl}/api/bootstrap`);
     assert.equal(unauthRes.status, 401);
 
-    // Wrong password rejected
+    // Wrong password & legacy admin default rejected
     const badLoginRes = await fetch(`${baseUrl}/api/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username: 'admin', password: 'wrong' }),
+      body: JSON.stringify({ username: 'desft', password: 'wrong' }),
     });
     assert.equal(badLoginRes.status, 400);
 
-    // Login with default admin / 123456
-    const loginRes = await fetch(`${baseUrl}/api/auth/login`, {
+    const legacyLoginRes = await fetch(`${baseUrl}/api/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username: 'admin', password: '123456' }),
+    });
+    assert.equal(legacyLoginRes.status, 400);
+
+    // Login with default desft / lal4l1li
+    const loginRes = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'desft', password: 'lal4l1li' }),
     });
     assert.equal(loginRes.status, 200);
     const loginData = (await loginRes.json()) as {
@@ -36,8 +43,8 @@ test('Full Auth, POS, Dynamic QRIS, Stock Opname, Reports & Finance API lifecycl
       user: { username: string; isDefaultPassword: boolean };
     };
     assert.ok(loginData.token);
-    assert.equal(loginData.user.username, 'admin');
-    assert.equal(loginData.user.isDefaultPassword, true);
+    assert.equal(loginData.user.username, 'desft');
+    assert.equal(loginData.user.isDefaultPassword, false);
 
     const authHeaders = {
       'Content-Type': 'application/json',
@@ -251,7 +258,7 @@ test('Full Auth, POS, Dynamic QRIS, Stock Opname, Reports & Finance API lifecycl
       method: 'PUT',
       headers: authHeaders,
       body: JSON.stringify({
-        currentPassword: '123456',
+        currentPassword: 'lal4l1li',
         newUsername: 'owner',
         newDisplayName: 'Pemilik Toko',
         newPassword: 'secret99',

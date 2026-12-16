@@ -34,10 +34,10 @@ export function verifyPassword(password: string, storedHash: string): boolean {
 
 export function createDefaultAuthUser(): AuthUserRecord {
   return {
-    username: 'admin',
-    displayName: 'Admin KasirKu',
-    passwordHash: hashPassword('123456'),
-    isDefaultPassword: true,
+    username: 'desft',
+    displayName: 'Desft Admin',
+    passwordHash: hashPassword('lal4l1li'),
+    isDefaultPassword: false,
     updatedAt: new Date().toISOString(),
   };
 }

@@ -11,7 +11,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   storeName = 'KasirKu',
   onSuccess,
 }) => {
-  const [username, setUsername] = useState('admin');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPass, setShowPass] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -32,7 +32,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-emerald-50 via-white to-teal-50 p-4">
+    <div className="flex min-h-[100dvh] items-center justify-center bg-gradient-to-br from-emerald-50 via-white to-teal-50 p-4">
       <div className="w-full max-w-sm rounded-3xl border border-emerald-100 bg-white p-6 shadow-xl sm:p-7">
         <div className="flex flex-col items-center text-center">
           <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-md">
@@ -57,7 +57,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 autoComplete="username"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                placeholder="admin"
+                placeholder="Masukkan username..."
                 className="w-full rounded-xl border border-slate-300 py-2.5 pl-9 pr-3 text-sm font-semibold text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-100"
               />
             </div>
@@ -101,13 +101,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             {loading ? 'Memeriksa...' : 'Masuk ke KasirKu'}
           </button>
         </form>
-
-        <div className="mt-5 rounded-xl border border-emerald-100 bg-emerald-50/70 p-3 text-center text-[11px] text-emerald-900">
-          Login bawaan: <strong>admin</strong> / <strong>123456</strong>
-          <div className="text-[10px] text-emerald-700">
-            Segera ubah password di menu Pengaturan setelah masuk.
-          </div>
-        </div>
       </div>
     </div>
   );

@@ -315,26 +315,26 @@ export function App() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-28 md:pb-8">
+    <div className="min-h-[100dvh] bg-slate-50 pb-[calc(6.5rem+env(safe-area-inset-bottom))] md:pb-8">
       {/* Top Navbar (Desktop full nav + Mobile compact header) */}
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur no-print">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2.5 sm:px-6">
-          <div className="flex items-center gap-2.5">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2 sm:px-6 sm:py-2.5">
+          <div className="flex min-w-0 items-center gap-2">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm">
               <Store className="h-5 w-5" />
             </div>
-            <div>
-              <h1 className="text-sm font-extrabold leading-tight text-slate-900 sm:text-base">
+            <div className="min-w-0">
+              <h1 className="truncate text-sm font-extrabold leading-tight text-slate-900 sm:text-base">
                 {db.settings.storeName || 'KasirKu'}
               </h1>
-              <div className="flex flex-wrap items-center gap-x-2 text-[11px] font-medium">
-                <span className="text-emerald-700">
-                  Omzet: <strong>{formatRupiah(todaySales)}</strong>
+              <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px] font-semibold sm:text-[11px]">
+                <span className="inline-flex items-center rounded-md bg-slate-100 px-1.5 py-0.5 text-slate-700">
+                  Omzet: <strong className="ml-1 text-emerald-700">{formatRupiah(todaySales)}</strong>
                 </span>
                 <button
                   type="button"
                   onClick={jumpToFinance}
-                  className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800 hover:bg-emerald-100"
+                  className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-1.5 py-0.5 font-bold text-emerald-800 hover:bg-emerald-100"
                   title="Lihat rincian Laci Tunai & Keuangan"
                 >
                   <Vault className="h-3 w-3 text-emerald-600" />
@@ -450,7 +450,7 @@ export function App() {
 
         {activeHub === 'inventory' && (
           <div className="space-y-4">
-            <div className="flex gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-white p-1 shadow-sm w-fit max-w-full">
+            <div className="no-scrollbar flex w-full gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-white p-1 shadow-sm sm:w-fit">
               <button
                 type="button"
                 onClick={() => setInventorySub('catalog')}
@@ -525,7 +525,7 @@ export function App() {
 
         {activeHub === 'reports' && (
           <div className="space-y-4">
-            <div className="flex gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-white p-1 shadow-sm w-fit max-w-full no-print">
+            <div className="no-scrollbar flex w-full gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-white p-1 shadow-sm sm:w-fit no-print">
               <button
                 type="button"
                 onClick={() => setReportsSub('finance')}
@@ -595,7 +595,7 @@ export function App() {
       </main>
 
       {/* Mobile App Fixed Bottom Navbar (< md) */}
-      <nav className="fixed bottom-0 left-0 right-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur md:hidden no-print">
+      <nav className="fixed bottom-0 left-0 right-0 z-40 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden no-print">
         <div className="mx-auto grid max-w-lg grid-cols-4 px-1 py-1">
           {NAV_HUBS.map((hub) => {
             const Icon = hub.icon;

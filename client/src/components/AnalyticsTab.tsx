@@ -350,10 +350,10 @@ export const AnalyticsTab: React.FC<AnalyticsTabProps> = ({ db }) => {
                 const pct = Math.max(8, Math.round((metric / maxTopMetric) * 100));
                 return (
                   <div key={tp.productId} className="space-y-1">
-                    <div className="flex items-center justify-between text-xs">
-                      <div className="flex items-center gap-2 font-bold text-slate-900">
+                    <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-xs">
+                      <div className="flex min-w-0 flex-1 items-center gap-2 font-bold text-slate-900">
                         <span
-                          className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-extrabold ${
+                          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-extrabold ${
                             idx === 0
                               ? 'bg-amber-100 text-amber-800'
                               : idx === 1
@@ -365,9 +365,9 @@ export const AnalyticsTab: React.FC<AnalyticsTabProps> = ({ db }) => {
                         >
                           {idx + 1}
                         </span>
-                        <span>{tp.name}</span>
+                        <span className="truncate">{tp.name}</span>
                       </div>
-                      <div className="flex items-center gap-3 text-right">
+                      <div className="flex shrink-0 items-center gap-2 text-right">
                         <span className="font-semibold text-emerald-700">
                           {tp.qty} terjual
                         </span>

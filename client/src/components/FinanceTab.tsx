@@ -150,7 +150,7 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
           </p>
         </div>
 
-        <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+        <div className="grid w-full grid-cols-4 rounded-xl border border-slate-200 bg-white p-1 shadow-sm sm:inline-flex sm:w-fit">
           {(
             [
               { id: 'today', label: 'Hari Ini' },
@@ -176,8 +176,8 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
       </div>
 
       {/* Live Cash Drawer Hero Card */}
-      <div className="rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-700 to-teal-700 p-5 text-white shadow-md">
-        <div className="flex flex-wrap items-start justify-between gap-4">
+      <div className="rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-700 to-teal-700 p-4 text-white shadow-md sm:p-5">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:flex-wrap sm:items-start">
           <div>
             <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-bold">
               <Vault className="h-3.5 w-3.5" />
@@ -191,7 +191,7 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
             <button
               type="button"
               onClick={() => openCashModal('opening')}
@@ -236,8 +236,8 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
         </div>
 
         {/* Drawer Composition Pills */}
-        <div className="mt-4 grid grid-cols-2 gap-2 border-t border-white/15 pt-3 text-xs sm:grid-cols-5">
-          <div>
+        <div className="mt-4 grid grid-cols-2 gap-2.5 border-t border-white/15 pt-3 text-xs sm:grid-cols-5">
+          <div className="col-span-2 sm:col-span-1">
             <div className="text-[10px] text-emerald-100">Modal Awal</div>
             <div className="font-bold">{formatRupiah(finance.drawerOpening)}</div>
           </div>
@@ -459,65 +459,120 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
             Belum ada arus kas pada rentang waktu ini.
           </p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-slate-100 bg-slate-50 text-slate-500">
-                <tr>
-                  <th className="px-4 py-2.5">Waktu & Jenis</th>
-                  <th className="px-3 py-2.5">Keterangan</th>
-                  <th className="px-3 py-2.5 text-right">Mutasi</th>
-                  <th className="px-4 py-2.5 text-right">Saldo Laci Tunai</th>
-                  <th className="px-3 py-2.5 text-right"></th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {filteredLedger.map((row) => (
-                  <tr key={row.id} className="hover:bg-slate-50/70">
-                    <td className="px-4 py-2.5">
+          <>
+            <div className="divide-y divide-slate-100 md:hidden">
+              {filteredLedger.map((row) => (
+                <div key={row.id} className="space-y-1.5 p-3.5 text-xs">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1">
                       <div className="font-bold text-slate-900">{row.label}</div>
                       <div className="text-[10px] text-slate-400">
                         {formatDateTime(row.createdAt)}
                       </div>
-                    </td>
-                    <td className="px-3 py-2.5 text-slate-600">{row.description}</td>
-                    <td
-                      className={`px-3 py-2.5 text-right font-extrabold ${
-                        row.kind === 'sale_qris'
-                          ? 'text-teal-700'
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <div
+                        className={`font-extrabold ${
+                          row.kind === 'sale_qris'
+                            ? 'text-teal-700'
+                            : row.drawerDelta >= 0
+                            ? 'text-emerald-700'
+                            : 'text-rose-600'
+                        }`}
+                      >
+                        {row.kind === 'sale_qris'
+                          ? `+${formatRupiah(row.amount)} (QRIS)`
                           : row.drawerDelta >= 0
-                          ? 'text-emerald-700'
-                          : 'text-rose-600'
-                      }`}
-                    >
-                      {row.kind === 'sale_qris'
-                        ? `+${formatRupiah(row.amount)} (QRIS)`
-                        : row.drawerDelta >= 0
-                        ? `+${formatRupiah(row.drawerDelta)}`
-                        : formatRupiah(row.drawerDelta)}
-                    </td>
-                    <td className="px-4 py-2.5 text-right font-mono font-bold text-slate-800">
-                      {formatRupiah(row.runningDrawerBalance)}
-                    </td>
-                    <td className="px-3 py-2.5 text-right">
-                      {row.cashMovementId && (
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            await onDeleteCashMovement(row.cashMovementId!);
-                            showToast('Mutasi kas dihapus', 'info');
-                          }}
-                          className="rounded-md p-1 text-rose-500 hover:bg-rose-50"
-                          title="Hapus mutasi manual"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      )}
-                    </td>
+                          ? `+${formatRupiah(row.drawerDelta)}`
+                          : formatRupiah(row.drawerDelta)}
+                      </div>
+                      <div className="font-mono text-[10px] font-semibold text-slate-500">
+                        Laci: {formatRupiah(row.runningDrawerBalance)}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="min-w-0 flex-1 text-[11px] text-slate-600">
+                      {row.description}
+                    </p>
+                    {row.cashMovementId && (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await onDeleteCashMovement(row.cashMovementId!);
+                          showToast('Mutasi kas dihapus', 'info');
+                        }}
+                        className="shrink-0 rounded-lg border border-rose-200 p-1.5 text-rose-500 hover:bg-rose-50"
+                        title="Hapus mutasi manual"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-slate-100 bg-slate-50 text-slate-500">
+                  <tr>
+                    <th className="px-4 py-2.5">Waktu & Jenis</th>
+                    <th className="px-3 py-2.5">Keterangan</th>
+                    <th className="px-3 py-2.5 text-right">Mutasi</th>
+                    <th className="px-4 py-2.5 text-right">Saldo Laci Tunai</th>
+                    <th className="px-3 py-2.5 text-right"></th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {filteredLedger.map((row) => (
+                    <tr key={row.id} className="hover:bg-slate-50/70">
+                      <td className="px-4 py-2.5">
+                        <div className="font-bold text-slate-900">{row.label}</div>
+                        <div className="text-[10px] text-slate-400">
+                          {formatDateTime(row.createdAt)}
+                        </div>
+                      </td>
+                      <td className="px-3 py-2.5 text-slate-600">{row.description}</td>
+                      <td
+                        className={`px-3 py-2.5 text-right font-extrabold ${
+                          row.kind === 'sale_qris'
+                            ? 'text-teal-700'
+                            : row.drawerDelta >= 0
+                            ? 'text-emerald-700'
+                            : 'text-rose-600'
+                        }`}
+                      >
+                        {row.kind === 'sale_qris'
+                          ? `+${formatRupiah(row.amount)} (QRIS)`
+                          : row.drawerDelta >= 0
+                          ? `+${formatRupiah(row.drawerDelta)}`
+                          : formatRupiah(row.drawerDelta)}
+                      </td>
+                      <td className="px-4 py-2.5 text-right font-mono font-bold text-slate-800">
+                        {formatRupiah(row.runningDrawerBalance)}
+                      </td>
+                      <td className="px-3 py-2.5 text-right">
+                        {row.cashMovementId && (
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await onDeleteCashMovement(row.cashMovementId!);
+                              showToast('Mutasi kas dihapus', 'info');
+                            }}
+                            className="rounded-md p-1 text-rose-500 hover:bg-rose-50"
+                            title="Hapus mutasi manual"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
 

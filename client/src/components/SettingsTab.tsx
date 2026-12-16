@@ -403,13 +403,13 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
                 Akun & Keamanan Login
               </h3>
               <p className="text-[11px] text-slate-500">
-                Ubah username atau password/PIN (bawaan: admin / 123456)
+                Ubah username, nama tampilan, atau password/PIN akun
               </p>
             </div>
           </div>
 
           <form onSubmit={handleSaveCredentials} className="mt-3 space-y-2.5">
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <div>
                 <label className="text-[11px] font-semibold text-slate-600">
                   Username

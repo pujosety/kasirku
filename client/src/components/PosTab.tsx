@@ -613,11 +613,11 @@ export const PosTab: React.FC<PosTabProps> = ({
     <div className="space-y-3">
       {/* Kasir Mode Switcher + Drafts */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+        <div className="grid w-full grid-cols-2 rounded-xl border border-slate-200 bg-white p-1 shadow-sm sm:inline-flex sm:w-fit">
           <button
             type="button"
             onClick={() => setPosMode('menu')}
-            className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
+            className={`inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
               posMode === 'menu'
                 ? 'bg-emerald-600 text-white shadow-sm'
                 : 'text-slate-600 hover:bg-slate-50'
@@ -629,7 +629,7 @@ export const PosTab: React.FC<PosTabProps> = ({
           <button
             type="button"
             onClick={() => setPosMode('custom')}
-            className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
+            className={`inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
               posMode === 'custom'
                 ? 'bg-teal-600 text-white shadow-sm'
                 : 'text-slate-600 hover:bg-slate-50'
@@ -754,7 +754,7 @@ export const PosTab: React.FC<PosTabProps> = ({
               />
             </div>
 
-            <div className="flex gap-1.5 overflow-x-auto pb-1">
+            <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-1">
               {categories.map((cat) => (
                 <button
                   key={cat}
@@ -781,7 +781,7 @@ export const PosTab: React.FC<PosTabProps> = ({
                   <div
                     key={p.id}
                     onClick={() => addToCart(p)}
-                    className={`relative flex cursor-pointer flex-col justify-between rounded-2xl border bg-white p-3 shadow-sm transition active:scale-[0.98] ${
+                    className={`relative flex cursor-pointer flex-col justify-between rounded-2xl border bg-white p-2.5 shadow-sm transition active:scale-[0.98] sm:p-3 ${
                       outOfStock
                         ? 'border-slate-200 opacity-55'
                         : inCart > 0
@@ -862,7 +862,7 @@ export const PosTab: React.FC<PosTabProps> = ({
 
       {/* Mobile Floating Cart Bar (above Bottom Navbar) */}
       {posMode === 'menu' && cart.length > 0 && (
-        <div className="fixed bottom-[72px] left-3 right-3 z-30 lg:hidden">
+        <div className="fixed bottom-[calc(70px+env(safe-area-inset-bottom))] left-3 right-3 z-30 lg:hidden">
           <button
             type="button"
             onClick={() => setMobileCartOpen(true)}
@@ -887,7 +887,7 @@ export const PosTab: React.FC<PosTabProps> = ({
       {/* Mobile Cart Drawer */}
       {mobileCartOpen && (
         <div className="fixed inset-0 z-50 flex items-end bg-black/50 lg:hidden">
-          <div className="h-[85vh] w-full rounded-t-3xl bg-white p-4 shadow-2xl">
+          <div className="h-[88dvh] w-full rounded-t-3xl bg-white p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-2xl">
             <div className="mb-2 flex justify-end">
               <button
                 type="button"
@@ -897,7 +897,7 @@ export const PosTab: React.FC<PosTabProps> = ({
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="h-[calc(85vh-48px)]">{renderCartContent()}</div>
+            <div className="h-[calc(88dvh-56px)]">{renderCartContent()}</div>
           </div>
         </div>
       )}
@@ -905,7 +905,7 @@ export const PosTab: React.FC<PosTabProps> = ({
       {/* Draft Orders Modal */}
       {draftsModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3">
-          <div className="max-h-[80vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl">
+          <div className="max-h-[82dvh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="text-base font-bold text-slate-900">
                 Draft Pesanan Tersimpan
@@ -962,7 +962,7 @@ export const PosTab: React.FC<PosTabProps> = ({
       {/* Checkout Modal (Tunai & QRIS Dinamis Sebelum Struk) */}
       {checkoutOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3">
-          <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl">
+          <div className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-4 shadow-2xl sm:p-5">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
                 <h3 className="text-base font-bold text-slate-900">

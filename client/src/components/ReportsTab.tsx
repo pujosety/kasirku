@@ -7,6 +7,7 @@ import {
   Printer,
   Receipt,
   Search,
+  ShoppingCart,
 } from 'lucide-react';
 import { AppDatabase, Transaction } from '@shared/types';
 import { buildDailyReport, buildMonthlyReport } from '@shared/reports';
@@ -26,6 +27,7 @@ import { useToast } from './ui/ToastContext';
 interface ReportsTabProps {
   db: AppDatabase;
   onVoidTransaction: (txId: string, reason?: string) => Promise<void>;
+  onOpenCashier?: () => void;
 }
 
 function getYesterdayInputValue(): string {
@@ -39,6 +41,7 @@ function getYesterdayInputValue(): string {
 export const ReportsTab: React.FC<ReportsTabProps> = ({
   db,
   onVoidTransaction,
+  onOpenCashier,
 }) => {
   const { showToast } = useToast();
   const [mode, setMode] = useState<'daily' | 'monthly'>('daily');
@@ -280,9 +283,21 @@ export const ReportsTab: React.FC<ReportsTabProps> = ({
 
         {mode === 'daily' ? (
           filteredDailyTx.length === 0 ? (
-            <p className="py-10 text-center text-xs text-slate-400">
-              Tidak ada transaksi pada tanggal {daily.date}.
-            </p>
+            <div className="py-10 text-center">
+              <p className="text-xs text-slate-400">
+                Tidak ada transaksi pada tanggal {daily.date}.
+              </p>
+              {onOpenCashier && !invoiceSearch && (
+                <button
+                  type="button"
+                  onClick={onOpenCashier}
+                  className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white shadow-sm hover:bg-emerald-700"
+                >
+                  <ShoppingCart className="h-3.5 w-3.5" />
+                  Buka Kasir Sekarang
+                </button>
+              )}
+            </div>
           ) : (
             <>
               <div className="divide-y divide-slate-100 md:hidden">

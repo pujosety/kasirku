@@ -68,7 +68,7 @@ import { ReportsTab } from './components/ReportsTab';
 import { SettingsTab } from './components/SettingsTab';
 import { useToast } from './components/ui/ToastContext';
 
-type HubId = 'pos' | 'inventory' | 'reports' | 'settings';
+type HubId = 'reports' | 'pos' | 'inventory' | 'settings';
 
 const NAV_HUBS: {
   id: HubId;
@@ -76,9 +76,9 @@ const NAV_HUBS: {
   mobileLabel: string;
   icon: React.ComponentType<{ className?: string }>;
 }[] = [
+  { id: 'reports', label: 'Laporan', mobileLabel: 'Laporan', icon: BarChart3 },
   { id: 'pos', label: 'Kasir', mobileLabel: 'Kasir', icon: ShoppingCart },
   { id: 'inventory', label: 'Produk & Stok', mobileLabel: 'Stok', icon: Boxes },
-  { id: 'reports', label: 'Laporan', mobileLabel: 'Laporan', icon: BarChart3 },
   { id: 'settings', label: 'Pengaturan', mobileLabel: 'Atur', icon: Settings },
 ];
 
@@ -87,9 +87,9 @@ export function App() {
   const [authSession, setAuthSession] = useState<AuthSession | null>(() =>
     loadAuthSession()
   );
-  const [activeHub, setActiveHub] = useState<HubId>('pos');
+  const [activeHub, setActiveHub] = useState<HubId>('reports');
+  const [reportsSub, setReportsSub] = useState<'analytics' | 'sales' | 'finance'>('analytics');
   const [inventorySub, setInventorySub] = useState<'catalog' | 'opname' | 'params'>('catalog');
-  const [reportsSub, setReportsSub] = useState<'finance' | 'analytics' | 'sales'>('finance');
 
   const [db, setDb] = useState<AppDatabase>(() => loadLocalDb());
   const [online, setOnline] = useState(false);
@@ -291,14 +291,31 @@ export function App() {
     setDb(data);
   };
 
+  const jumpToDashboard = () => {
+    setActiveHub('reports');
+    setReportsSub('analytics');
+  };
+
+  const jumpToSalesReport = () => {
+    setActiveHub('reports');
+    setReportsSub('sales');
+  };
+
   const jumpToFinance = () => {
     setActiveHub('reports');
     setReportsSub('finance');
   };
 
+  const jumpToInventory = (sub: 'catalog' | 'opname' | 'params' = 'catalog') => {
+    setActiveHub('inventory');
+    setInventorySub(sub);
+  };
+
   const handleLogout = () => {
     logoutSession();
     setAuthSession(null);
+    setActiveHub('reports');
+    setReportsSub('analytics');
     showToast('Berhasil keluar dari akun', 'info');
   };
 
@@ -320,17 +337,31 @@ export function App() {
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur no-print">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2 sm:px-6 sm:py-2.5">
           <div className="flex min-w-0 items-center gap-2">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm">
+            <button
+              type="button"
+              onClick={jumpToDashboard}
+              title="Kembali ke Ringkasan Laporan"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm transition hover:bg-emerald-700"
+            >
               <Store className="h-5 w-5" />
-            </div>
+            </button>
             <div className="min-w-0">
-              <h1 className="truncate text-sm font-extrabold leading-tight text-slate-900 sm:text-base">
+              <button
+                type="button"
+                onClick={jumpToDashboard}
+                className="block max-w-full truncate text-left text-sm font-extrabold leading-tight text-slate-900 hover:text-emerald-700 sm:text-base"
+              >
                 {db.settings.storeName || 'KasirKu'}
-              </h1>
+              </button>
               <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px] font-semibold sm:text-[11px]">
-                <span className="inline-flex items-center rounded-md bg-slate-100 px-1.5 py-0.5 text-slate-700">
+                <button
+                  type="button"
+                  onClick={jumpToSalesReport}
+                  title="Lihat Laporan Penjualan Harian"
+                  className="inline-flex items-center rounded-md bg-slate-100 px-1.5 py-0.5 text-slate-700 hover:bg-slate-200"
+                >
                   Omzet: <strong className="ml-1 text-emerald-700">{formatRupiah(todaySales)}</strong>
-                </span>
+                </button>
                 <button
                   type="button"
                   onClick={jumpToFinance}
@@ -426,7 +457,7 @@ export function App() {
             <div className="flex items-center gap-2">
               <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
               <span>
-                Kamu masih memakai password default (<strong>123456</strong>). Segera ubah demi keamanan toko.
+                Kamu masih memakai password bawaan. Segera ubah demi keamanan toko.
               </span>
             </div>
             <button
@@ -528,18 +559,6 @@ export function App() {
             <div className="no-scrollbar flex w-full gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-white p-1 shadow-sm sm:w-fit no-print">
               <button
                 type="button"
-                onClick={() => setReportsSub('finance')}
-                className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
-                  reportsSub === 'finance'
-                    ? 'bg-emerald-600 text-white shadow-sm'
-                    : 'text-slate-600 hover:bg-slate-50'
-                }`}
-              >
-                <Wallet className="h-3.5 w-3.5" />
-                Keuangan & Laci Kasir
-              </button>
-              <button
-                type="button"
                 onClick={() => setReportsSub('analytics')}
                 className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
                   reportsSub === 'analytics'
@@ -548,7 +567,7 @@ export function App() {
                 }`}
               >
                 <BarChart3 className="h-3.5 w-3.5" />
-                Statistik & Terlaris
+                Ringkasan & Terlaris
               </button>
               <button
                 type="button"
@@ -560,10 +579,39 @@ export function App() {
                 }`}
               >
                 <FileText className="h-3.5 w-3.5" />
-                Laporan Penjualan
+                Harian & Bulanan
+              </button>
+              <button
+                type="button"
+                onClick={() => setReportsSub('finance')}
+                className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                  reportsSub === 'finance'
+                    ? 'bg-emerald-600 text-white shadow-sm'
+                    : 'text-slate-600 hover:bg-slate-50'
+                }`}
+              >
+                <Wallet className="h-3.5 w-3.5" />
+                Keuangan & Laci
               </button>
             </div>
 
+            {reportsSub === 'analytics' && (
+              <AnalyticsTab
+                db={db}
+                drawerBalance={drawerBalance}
+                onOpenCashier={() => setActiveHub('pos')}
+                onOpenSales={() => setReportsSub('sales')}
+                onOpenFinance={() => setReportsSub('finance')}
+                onOpenRestock={() => jumpToInventory('catalog')}
+              />
+            )}
+            {reportsSub === 'sales' && (
+              <ReportsTab
+                db={db}
+                onVoidTransaction={handleVoidTx}
+                onOpenCashier={() => setActiveHub('pos')}
+              />
+            )}
             {reportsSub === 'finance' && (
               <FinanceTab
                 db={db}
@@ -571,10 +619,6 @@ export function App() {
                 onDeleteCashMovement={handleDeleteCashMovement}
                 onCloseShift={handleCloseShift}
               />
-            )}
-            {reportsSub === 'analytics' && <AnalyticsTab db={db} />}
-            {reportsSub === 'sales' && (
-              <ReportsTab db={db} onVoidTransaction={handleVoidTx} />
             )}
           </div>
         )}

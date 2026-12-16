@@ -37,7 +37,9 @@ export function getLocalTzOffsetMinutes(): number {
 
 interface AndroidPosBridge {
   printPage?: () => void;
+  printReceiptHtml?: (html: string, jobName?: string) => void;
   saveFileBase64?: (filename: string, mimeType: string, base64Content: string) => void;
+  shareImageBase64?: (filename: string, base64Content: string, text?: string) => void;
 }
 
 function getAndroidBridge(): AndroidPosBridge | undefined {
@@ -51,6 +53,22 @@ export function triggerPrint() {
     return;
   }
   window.print();
+}
+
+export function printIsolatedReceipt(html: string, jobName = 'KasirKu_Struk') {
+  const bridge = getAndroidBridge();
+  if (bridge?.printReceiptHtml) {
+    bridge.printReceiptHtml(html, jobName);
+    return;
+  }
+  document.body.classList.add('printing-receipt');
+  const cleanup = () => {
+    document.body.classList.remove('printing-receipt');
+    window.removeEventListener('afterprint', cleanup);
+  };
+  window.addEventListener('afterprint', cleanup);
+  window.print();
+  setTimeout(cleanup, 1500);
 }
 
 export function downloadDataUrl(filename: string, dataUrl: string, mimeType: string) {
@@ -88,6 +106,38 @@ export function downloadTextFile(filename: string, content: string, mimeType: st
   a.click();
   document.body.removeChild(a);
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export async function shareImageDataUrl(
+  filename: string,
+  dataUrl: string,
+  text?: string
+): Promise<'android' | 'shared' | 'downloaded'> {
+  const bridge = getAndroidBridge();
+  if (bridge?.shareImageBase64 && dataUrl.includes(',')) {
+    const base64 = dataUrl.split(',')[1];
+    bridge.shareImageBase64(filename, base64, text || '');
+    return 'android';
+  }
+  try {
+    if (typeof navigator !== 'undefined' && navigator.share) {
+      const resp = await fetch(dataUrl);
+      const blob = await resp.blob();
+      const file = new File([blob], filename, { type: 'image/png' });
+      if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          title: filename,
+          text,
+        });
+        return 'shared';
+      }
+    }
+  } catch {
+    // User cancelled or Web Share files unsupported — fall back to download
+  }
+  downloadDataUrl(filename, dataUrl, 'image/png');
+  return 'downloaded';
 }
 
 export function downloadCsv(filename: string, headers: string[], rows: (string | number)[][]) {

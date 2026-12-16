@@ -1,12 +1,16 @@
 package com.kasirpos.pro;
 
 import android.app.Activity;
+import android.content.ContentValues;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
 import android.print.PrintAttributes;
 import android.print.PrintDocumentAdapter;
 import android.print.PrintManager;
+import android.provider.MediaStore;
 import android.util.Base64;
 import android.webkit.DownloadListener;
 import android.webkit.JavascriptInterface;
@@ -33,6 +37,7 @@ public class MainActivity extends Activity {
     private static final int SAVE_DOCUMENT_REQ = 1002;
 
     private WebView webView;
+    private WebView printWebView;
     private ValueCallback<Uri[]> filePathCallback;
     private byte[] pendingSaveBytes;
 
@@ -143,6 +148,73 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public boolean isAndroidApp() {
             return true;
+        }
+
+        @JavascriptInterface
+        public void printReceiptHtml(final String html, final String jobName) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    final String safeJob = (jobName != null && !jobName.isEmpty()) ? jobName : "KasirKu_Struk";
+                    if (printWebView == null) {
+                        printWebView = new WebView(MainActivity.this);
+                    }
+                    printWebView.setWebViewClient(new WebViewClient() {
+                        @Override
+                        public void onPageFinished(WebView view, String url) {
+                            PrintManager pm = (PrintManager) getSystemService(PRINT_SERVICE);
+                            if (pm != null) {
+                                PrintDocumentAdapter adapter = view.createPrintDocumentAdapter(safeJob);
+                                pm.print(safeJob, adapter, new PrintAttributes.Builder().build());
+                            }
+                        }
+                    });
+                    printWebView.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null);
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void shareImageBase64(final String filename, final String base64Content, final String text) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        byte[] bytes = Base64.decode(base64Content, Base64.DEFAULT);
+                        Uri shareUri = null;
+                        if (Build.VERSION.SDK_INT >= 29) {
+                            ContentValues values = new ContentValues();
+                            values.put(MediaStore.Images.Media.DISPLAY_NAME, filename != null ? filename : "struk-kasirku.png");
+                            values.put(MediaStore.Images.Media.MIME_TYPE, "image/png");
+                            values.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/KasirKu");
+                            shareUri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+                            if (shareUri != null) {
+                                try (OutputStream os = getContentResolver().openOutputStream(shareUri)) {
+                                    if (os != null) {
+                                        os.write(bytes);
+                                        os.flush();
+                                    }
+                                }
+                            }
+                        }
+                        Intent sendIntent = new Intent(Intent.ACTION_SEND);
+                        if (shareUri != null) {
+                            sendIntent.setType("image/png");
+                            sendIntent.putExtra(Intent.EXTRA_STREAM, shareUri);
+                            sendIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                            if (text != null && !text.isEmpty()) {
+                                sendIntent.putExtra(Intent.EXTRA_TEXT, text);
+                            }
+                        } else {
+                            sendIntent.setType("text/plain");
+                            sendIntent.putExtra(Intent.EXTRA_TEXT, text != null ? text : "");
+                        }
+                        startActivity(Intent.createChooser(sendIntent, "Bagikan / Cetak Struk"));
+                    } catch (Exception e) {
+                        Toast.makeText(MainActivity.this, "Gagal membagikan struk: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                    }
+                }
+            });
         }
 
         @JavascriptInterface

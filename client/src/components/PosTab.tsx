@@ -30,6 +30,7 @@ import { DEMO_STATIC_QRIS, generateDynamicQris } from '@shared/qris';
 import { formatDateTime, formatRupiah } from '../lib/format';
 import { QrCodeCard } from './QrCodeCard';
 import { ReceiptModal } from './ReceiptModal';
+import { ModalPortal } from './ui/ModalPortal';
 import { ConfirmDialog } from './ui/ConfirmDialog';
 import { useToast } from './ui/ToastContext';
 
@@ -390,8 +391,8 @@ export const PosTab: React.FC<PosTabProps> = ({
   };
 
   const renderCartContent = () => (
-    <div className="flex h-full flex-col">
-      <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="flex shrink-0 items-center justify-between border-b border-slate-100 pb-3">
         <div className="flex items-center gap-2">
           <ShoppingBag className="h-5 w-5 text-emerald-600" />
           <h3 className="text-base font-bold text-slate-900">Keranjang</h3>
@@ -424,7 +425,7 @@ export const PosTab: React.FC<PosTabProps> = ({
         </div>
       </div>
 
-      <div className="flex-1 space-y-2 overflow-y-auto py-3">
+      <div className="min-h-0 flex-1 space-y-2 overflow-y-auto py-3">
         {cart.length === 0 ? (
           <div className="flex h-44 flex-col items-center justify-center text-center text-xs text-slate-400">
             <ShoppingBag className="mb-2 h-8 w-8 text-slate-300" />
@@ -469,7 +470,7 @@ export const PosTab: React.FC<PosTabProps> = ({
         )}
       </div>
 
-      <div className="space-y-2.5 border-t border-slate-200 pt-3">
+      <div className="shrink-0 space-y-2.5 border-t border-slate-200 pt-3">
         {/* Flexible Discount & Note */}
         <div className="grid grid-cols-2 gap-2">
           <div>
@@ -891,25 +892,37 @@ export const PosTab: React.FC<PosTabProps> = ({
 
       {/* Mobile Cart Drawer */}
       {mobileCartOpen && (
-        <div className="fixed inset-0 z-50 flex items-end bg-slate-900/35 backdrop-blur-md lg:hidden">
-          <div className="glass-drawer-enter h-[88dvh] w-full rounded-t-[28px] p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] liquid-glass-modal">
-            <div className="mb-2 flex justify-end">
-              <button
-                type="button"
-                onClick={() => setMobileCartOpen(false)}
-                className="rounded-lg bg-slate-100 p-1.5 text-slate-600"
-              >
-                <X className="h-4 w-4" />
-              </button>
+        <ModalPortal>
+          <div
+            onClick={() => setMobileCartOpen(false)}
+            className="fixed inset-0 z-[60] flex items-end bg-slate-900/40 backdrop-blur-md lg:hidden"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="glass-drawer-enter flex h-[88dvh] max-h-[88dvh] w-full flex-col rounded-t-[28px] p-4 pb-[max(1rem,env(safe-area-inset-bottom))] liquid-glass-modal"
+            >
+              <div className="mb-1.5 flex shrink-0 items-center justify-between">
+                <span className="w-7" aria-hidden="true" />
+                <div className="h-1.5 w-10 rounded-full bg-slate-300/80" />
+                <button
+                  type="button"
+                  onClick={() => setMobileCartOpen(false)}
+                  aria-label="Tutup keranjang"
+                  className="rounded-xl bg-white/80 p-1.5 text-slate-600 shadow-sm hover:bg-slate-100"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <div className="min-h-0 flex-1">{renderCartContent()}</div>
             </div>
-            <div className="h-[calc(88dvh-56px)]">{renderCartContent()}</div>
           </div>
-        </div>
+        </ModalPortal>
       )}
 
       {/* Draft Orders Modal */}
       {draftsModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 p-3 backdrop-blur-md">
+        <ModalPortal>
+          <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/35 p-3 backdrop-blur-md">
           <div className="glass-modal-enter max-h-[82dvh] w-full max-w-md overflow-y-auto rounded-[26px] p-5 liquid-glass-modal">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="text-base font-bold text-slate-900">
@@ -962,11 +975,13 @@ export const PosTab: React.FC<PosTabProps> = ({
             </div>
           </div>
         </div>
+        </ModalPortal>
       )}
 
       {/* Checkout Modal (Tunai & QRIS Dinamis Sebelum Struk) */}
       {checkoutOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 p-3 backdrop-blur-md">
+        <ModalPortal>
+          <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/35 p-3 backdrop-blur-md">
           <div className="glass-modal-enter max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-[26px] p-4 liquid-glass-modal sm:p-5">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
@@ -1131,6 +1146,7 @@ export const PosTab: React.FC<PosTabProps> = ({
             </button>
           </div>
         </div>
+        </ModalPortal>
       )}
 
       {/* Confirm Clear Cart */}

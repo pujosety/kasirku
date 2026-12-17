@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { Product, StockOpnameSession } from '@shared/types';
 import { formatDateTime, formatRupiah } from '../lib/format';
+import { ModalPortal } from './ui/ModalPortal';
 import { useToast } from './ui/ToastContext';
 
 interface StockOpnameTabProps {
@@ -437,7 +438,8 @@ export const StockOpnameTab: React.FC<StockOpnameTabProps> = ({
       </div>
 
       {selectedSession && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 p-3 backdrop-blur-md">
+        <ModalPortal>
+          <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/35 p-3 backdrop-blur-md">
           <div className="glass-modal-enter max-h-[85dvh] w-full max-w-2xl overflow-y-auto rounded-[26px] p-5 liquid-glass-modal">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
@@ -487,6 +489,7 @@ export const StockOpnameTab: React.FC<StockOpnameTabProps> = ({
             </table>
           </div>
         </div>
+        </ModalPortal>
       )}
     </div>
   );

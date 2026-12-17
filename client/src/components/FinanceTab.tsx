@@ -21,6 +21,7 @@ import {
   formatRupiah,
   getLocalTzOffsetMinutes,
 } from '../lib/format';
+import { ModalPortal } from './ui/ModalPortal';
 import { useToast } from './ui/ToastContext';
 
 interface FinanceTabProps {
@@ -578,7 +579,8 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
 
       {/* Cash Movement Modal */}
       {cashModalType && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 p-3 backdrop-blur-md">
+        <ModalPortal>
+          <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/35 p-3 backdrop-blur-md">
           <form
             onSubmit={handleSubmitCashMovement}
             className="glass-modal-enter w-full max-w-sm space-y-3 rounded-[26px] p-5 liquid-glass-modal"
@@ -647,11 +649,13 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
             </button>
           </form>
         </div>
+        </ModalPortal>
       )}
 
       {/* Shift Close / Physical Cash Check Modal */}
       {shiftModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 p-3 backdrop-blur-md">
+        <ModalPortal>
+          <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/35 p-3 backdrop-blur-md">
           <form
             onSubmit={handleCommitShiftClose}
             className="glass-modal-enter w-full max-w-sm space-y-3 rounded-[26px] p-5 liquid-glass-modal"
@@ -736,6 +740,7 @@ export const FinanceTab: React.FC<FinanceTabProps> = ({
             </button>
           </form>
         </div>
+        </ModalPortal>
       )}
     </div>
   );

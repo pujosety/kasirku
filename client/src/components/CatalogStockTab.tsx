@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { CategoryItem, Product, StockConfig, StockMovement } from '@shared/types';
 import { downloadCsv, formatDateTime, formatRupiah } from '../lib/format';
+import { ModalPortal } from './ui/ModalPortal';
 import { ConfirmDialog } from './ui/ConfirmDialog';
 import { useToast } from './ui/ToastContext';
 import { getCategoryBadgeClass } from './StockParamsTab';
@@ -648,7 +649,8 @@ export const CatalogStockTab: React.FC<CatalogStockTabProps> = ({
 
       {/* Kartu Stok / Mutasi Modal */}
       {historyProduct && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 p-3 backdrop-blur-md">
+        <ModalPortal>
+          <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/35 p-3 backdrop-blur-md">
           <div className="glass-modal-enter max-h-[85dvh] w-full max-w-lg overflow-y-auto rounded-[26px] p-5 liquid-glass-modal">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
@@ -708,11 +710,13 @@ export const CatalogStockTab: React.FC<CatalogStockTabProps> = ({
             )}
           </div>
         </div>
+        </ModalPortal>
       )}
 
       {/* Quick Restock Modal */}
       {restockTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 p-3 backdrop-blur-md">
+        <ModalPortal>
+          <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/35 p-3 backdrop-blur-md">
           <form
             onSubmit={handleCommitRestock}
             className="glass-modal-enter w-full max-w-xs space-y-3 rounded-[26px] p-5 liquid-glass-modal"
@@ -769,11 +773,13 @@ export const CatalogStockTab: React.FC<CatalogStockTabProps> = ({
             </button>
           </form>
         </div>
+        </ModalPortal>
       )}
 
       {/* Add/Edit Product Modal (Tinggal Pilih Kategori & Parameter Stok!) */}
       {modalOpen && editing && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 p-3 backdrop-blur-md">
+        <ModalPortal>
+          <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/35 p-3 backdrop-blur-md">
           <form
             onSubmit={handleSubmit}
             className="glass-modal-enter max-h-[92dvh] w-full max-w-md space-y-3 overflow-y-auto rounded-[26px] p-5 liquid-glass-modal"
@@ -1022,6 +1028,7 @@ export const CatalogStockTab: React.FC<CatalogStockTabProps> = ({
             </div>
           </form>
         </div>
+        </ModalPortal>
       )}
 
       <ConfirmDialog

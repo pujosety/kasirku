@@ -191,7 +191,7 @@
 }
 
 .glass-view-enter {
-  animation: glassViewEnter 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: glassViewEnter 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .glass-modal-enter {
